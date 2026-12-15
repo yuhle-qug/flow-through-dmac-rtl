@@ -75,7 +75,7 @@ module DMAC_tb;
     wire                  dma_ready_to_dut = force_block_mem_ready ? 1'b0 : arb_dma_ready;
 
     // -------------------------------------------------------------------------
-    // CPU Background Traffic Model & Shared RAM Signals
+    // CPU Background Traffic Model, PIO Benchmark Mux & Shared RAM Signals
     // -------------------------------------------------------------------------
     reg                   cpu_traffic_en;
     reg  [3:0]            cpu_req_gap;
@@ -91,6 +91,50 @@ module DMAC_tb;
     wire [31:0]           stat_done_reqs;
     wire [31:0]           stat_bus_stall_cycles;
     wire [31:0]           stat_max_req_latency;
+
+    // PIO Software Copy (C0) Driver Mux into Arbiter CPU Port
+    reg                   pio_active;
+    reg                   pio_req;
+    reg                   pio_rd_n;
+    reg                   pio_wr_n;
+    reg  [ADDR_WIDTH-1:0] pio_addr;
+    reg  [DATA_WIDTH-1:0] pio_wdata;
+
+    wire                  arb_cpu_req   = pio_active ? pio_req   : cpu_req;
+    wire                  arb_cpu_rd_n  = pio_active ? pio_rd_n  : cpu_rd_n;
+    wire                  arb_cpu_wr_n  = pio_active ? pio_wr_n  : cpu_wr_n;
+    wire [ADDR_WIDTH-1:0] arb_cpu_addr  = pio_active ? pio_addr  : cpu_addr;
+    wire [DATA_WIDTH-1:0] arb_cpu_wdata = pio_active ? pio_wdata : cpu_wdata;
+
+    // Real-time CPU Request Latency Accumulator (for cpu_req_latency_avg)
+    reg                   cpu_lat_active;
+    integer               cpu_lat_cur;
+    integer               cpu_lat_sum;
+    integer               cpu_lat_cnt;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            cpu_lat_active <= 1'b0;
+            cpu_lat_cur    <= 0;
+            cpu_lat_sum    <= 0;
+            cpu_lat_cnt    <= 0;
+        end else if (!pio_active) begin
+            if (arb_cpu_req) begin
+                if (cpu_grant && cpu_ready) begin
+                    cpu_lat_sum    <= cpu_lat_sum + (cpu_lat_active ? (cpu_lat_cur + 1) : 1);
+                    cpu_lat_cnt    <= cpu_lat_cnt + 1;
+                    cpu_lat_active <= 1'b0;
+                    cpu_lat_cur    <= 0;
+                end else begin
+                    cpu_lat_active <= 1'b1;
+                    cpu_lat_cur    <= cpu_lat_active ? (cpu_lat_cur + 1) : 1;
+                end
+            end else begin
+                cpu_lat_active <= 1'b0;
+                cpu_lat_cur    <= 0;
+            end
+        end
+    end
 
     reg  [3:0]            cfg_ram_latency;
     reg                   random_ram_stall_en;
@@ -200,12 +244,12 @@ module DMAC_tb;
     ) u_arbiter (
         .clk        (clk),
         .rst_n      (rst_n),
-        .cpu_req    (cpu_req),
+        .cpu_req    (arb_cpu_req),
         .cpu_grant  (cpu_grant),
-        .cpu_rd_n   (cpu_rd_n),
-        .cpu_wr_n   (cpu_wr_n),
-        .cpu_addr   (cpu_addr),
-        .cpu_wdata  (cpu_wdata),
+        .cpu_rd_n   (arb_cpu_rd_n),
+        .cpu_wr_n   (arb_cpu_wr_n),
+        .cpu_addr   (arb_cpu_addr),
+        .cpu_wdata  (arb_cpu_wdata),
         .cpu_rdata  (cpu_rdata),
         .cpu_ready  (cpu_ready),
         .dma_hreq   (dma_hreq),
@@ -311,6 +355,12 @@ module DMAC_tb;
             cpu_traffic_en        = 1'b0;
             cpu_req_gap           = 4'd2;
             cpu_safe_base         = 8'h60;
+            pio_active            = 1'b0;
+            pio_req               = 1'b0;
+            pio_rd_n              = 1'b1;
+            pio_wr_n              = 1'b1;
+            pio_addr              = 8'h00;
+            pio_wdata             = 8'h00;
             mon_bounds_en         = 1'b0;
             mon_exp_dst           = 8'h00;
             mon_exp_len           = 8'h00;
@@ -450,12 +500,98 @@ module DMAC_tb;
         end
     endtask
 
+    // C0 (PIO / CPU Software Copy Model) over the exact same Arbiter & RAM
+    task run_pio_copy_bench(
+        input  [7:0]   src,
+        input  [7:0]   dst,
+        input  [7:0]   len,
+        input  [3:0]   ram_wait,
+        output integer total_pio_cycles
+    );
+        localparam integer PIO_LOOP_OVERHEAD = 3; // Pointer update + loop branch per byte
+        integer k, cyc, guard;
+        reg [7:0] tmp_byte;
+        begin
+            cfg_ram_latency = ram_wait;
+            sync_scoreboard_pre();
+            u_scoreboard.sb_arm_task(src, dst, len, 1'b0);
+
+            cyc        = 0;
+            pio_active = 1'b1;
+            for (k = 0; k < len; k = k + 1) begin
+                // 1. CPU Read from SRC + k
+                @(negedge clk);
+                pio_req  = 1'b1;
+                pio_rd_n = 1'b0;
+                pio_wr_n = 1'b1;
+                pio_addr = src + k[7:0];
+                guard    = 0;
+                @(posedge clk);
+                cyc = cyc + 1;
+                while (!(cpu_grant && cpu_ready)) begin
+                    guard = guard + 1;
+                    if (guard > 500) $fatal(1, "[PIO WATCHDOG] Read hung");
+                    @(posedge clk);
+                    cyc = cyc + 1;
+                end
+                tmp_byte = cpu_rdata;
+                @(negedge clk);
+                pio_req  = 1'b0;
+                pio_rd_n = 1'b1;
+
+                // 2. CPU Write to DST + k
+                pio_req   = 1'b1;
+                pio_wr_n  = 1'b0;
+                pio_addr  = dst + k[7:0];
+                pio_wdata = tmp_byte;
+                guard     = 0;
+                @(posedge clk);
+                cyc = cyc + 1;
+                while (!(cpu_grant && cpu_ready)) begin
+                    guard = guard + 1;
+                    if (guard > 500) $fatal(1, "[PIO WATCHDOG] Write hung");
+                    @(posedge clk);
+                    cyc = cyc + 1;
+                end
+                @(negedge clk);
+                pio_req  = 1'b0;
+                pio_wr_n = 1'b1;
+
+                // 3. CPU loop/pointer instruction overhead
+                repeat (PIO_LOOP_OVERHEAD) begin
+                    @(posedge clk);
+                    cyc = cyc + 1;
+                end
+            end
+            pio_active = 1'b0;
+
+            // Verify all 256 RAM bytes directly against pre_ram copy
+            for (k = 0; k < len; k = k + 1) begin
+                if (u_ram.mem[dst + k] !== u_scoreboard.pre_ram[src + k]) begin
+                    $fatal(1, "[PIO FAIL] RAM[0x%02h] mismatch after PIO copy", dst + k);
+                end
+            end
+            for (k = 0; k < 256; k = k + 1) begin
+                if ((k < dst) || (k >= dst + len)) begin
+                    if (u_ram.mem[k] !== u_scoreboard.pre_ram[k]) begin
+                        $fatal(1, "[PIO FAIL] Non-destination RAM[0x%02h] corrupted", k);
+                    end
+                end
+            end
+            total_pio_cycles = cyc;
+            $display("[PASS] C0_PIO | src=0x%02h dst=0x%02h len=%0d wait=%0d cycles=%0d",
+                     src, dst, len, ram_wait, total_pio_cycles);
+        end
+    endtask
+
     // -------------------------------------------------------------------------
     // Main Runner: Supports +TEST_ID, +SEED, +BM_* and +VCD
     // -------------------------------------------------------------------------
     integer test_id;
     integer cyc_out, cyc_burst, cyc_steal;
     integer bm_mode, bm_len, bm_wait, bm_cpu_gap;
+    integer burst_stall_save, burst_maxlat_save, burst_ho_save;
+    integer steal_stall_save, steal_maxlat_save, steal_ho_save;
     reg [7:0] rd_val, err_val;
     integer i_reg;
 
@@ -473,7 +609,7 @@ module DMAC_tb;
         apply_reset();
         init_ram_pattern(2'd0);
 
-        // Benchmark Single-Point Mode (+TEST_ID=200)
+        // Benchmark Single-Point Mode (+TEST_ID=200: C1 Burst / C2 Cycle Stealing)
         if (test_id == 200) begin
             if (!$value$plusargs("BM_MODE=%d", bm_mode))       bm_mode = 0;
             if (!$value$plusargs("BM_LEN=%d", bm_len))         bm_len = 16;
@@ -490,9 +626,106 @@ module DMAC_tb;
             run_valid_copy_case("BENCH", bm_mode[0], 8'h00, 8'h80, bm_len[7:0], bm_wait[3:0], cyc_out);
             cpu_traffic_en = 1'b0;
 
-            $display("BM_CSV,mode=%0d,len=%0d,wait=%0d,cpu_gap=%0d,cfg_cyc=5,dma_cyc=%0d,writes=%0d,cpu_stall=%0d,cpu_max_lat=%0d,handovers=%0d,pass=1",
+            $display("BM_CSV,mode=%0d,len=%0d,wait=%0d,cpu_gap=%0d,cfg_cyc=5,dma_cyc=%0d,writes=%0d,cpu_stall=%0d,cpu_max_lat=%0d,cpu_lat_sum=%0d,cpu_lat_cnt=%0d,handovers=%0d,pass=1",
                      bm_mode, bm_len, bm_wait, bm_cpu_gap, cyc_out, sb_write_commits,
-                     stat_bus_stall_cycles, stat_max_req_latency, bus_handover_count);
+                     stat_bus_stall_cycles, stat_max_req_latency, cpu_lat_sum, cpu_lat_cnt, bus_handover_count);
+            $finish;
+        end
+
+        // Benchmark C0 PIO Mode (+TEST_ID=201)
+        if (test_id == 201) begin
+            if (!$value$plusargs("BM_LEN=%d", bm_len))   bm_len = 16;
+            if (!$value$plusargs("BM_WAIT=%d", bm_wait)) bm_wait = 1;
+
+            apply_reset();
+            init_ram_pattern(2'd0);
+            run_pio_copy_bench(8'h00, 8'h80, bm_len[7:0], bm_wait[3:0], cyc_out);
+
+            $display("BM_CSV,mode=2,len=%0d,wait=%0d,cpu_gap=0,cfg_cyc=0,dma_cyc=%0d,writes=%0d,cpu_stall=0,cpu_max_lat=0,cpu_lat_sum=0,cpu_lat_cnt=0,handovers=0,pass=1",
+                     bm_len, bm_wait, cyc_out, bm_len);
+            $finish;
+        end
+
+        // 4-Step Defense Live Demo Mode (+TEST_ID=300)
+        if (test_id == 300) begin
+            $display("=================================================================");
+            $display("NHOM 8 - FLOW-THROUGH DMAC 4-STEP LIVE DEFENSE DEMO");
+            $display("=================================================================");
+
+            // Step 1: 5-word transfer (0x10 -> 0x30) with RAM hex dump
+            apply_reset();
+            init_ram_pattern(2'd0);
+            $display("\n[DEMO STEP 1] 5-word copy (0x10 -> 0x30), 0-wait RAM");
+            $display("  Before: SRC[0x10..0x14]=%02h %02h %02h %02h %02h | DST[0x30..0x34]=%02h %02h %02h %02h %02h",
+                     u_ram.mem[8'h10], u_ram.mem[8'h11], u_ram.mem[8'h12], u_ram.mem[8'h13], u_ram.mem[8'h14],
+                     u_ram.mem[8'h30], u_ram.mem[8'h31], u_ram.mem[8'h32], u_ram.mem[8'h33], u_ram.mem[8'h34]);
+            run_valid_copy_case("DEMO_S1_5WORDS", 1'b0, 8'h10, 8'h30, 8'd5, 4'd0, cyc_out);
+            $display("  After : DST[0x30..0x34]=%02h %02h %02h %02h %02h (writes=%0d, 256B protected PASS)",
+                     u_ram.mem[8'h30], u_ram.mem[8'h31], u_ram.mem[8'h32], u_ram.mem[8'h33], u_ram.mem[8'h34],
+                     sb_write_commits);
+
+            // Step 2: 4-cycle wait-state transfer
+            $display("\n[DEMO STEP 2] Slow RAM Wait-State Test (cfg_latency=4 cycles)");
+            run_valid_copy_case("DEMO_S2_WAIT4", 1'b0, 8'h10, 8'h50, 8'd6, 4'd4, cyc_out);
+
+            // Step 3: Burst vs Cycle Stealing under continuous CPU contention (LEN=32)
+            $display("\n[DEMO STEP 3] Burst vs Cycle Stealing (LEN=32, Continuous CPU Traffic)");
+            apply_reset(); init_ram_pattern(2'd0);
+            bus_handover_count = 0; cpu_safe_base = 8'h60; cpu_req_gap = 4'd0; cpu_traffic_en = 1'b1;
+            run_valid_copy_case("DEMO_S3_BURST", 1'b0, 8'h00, 8'h80, 8'd32, 4'd1, cyc_burst);
+            cpu_traffic_en    = 1'b0;
+            burst_stall_save  = stat_bus_stall_cycles;
+            burst_maxlat_save = stat_max_req_latency;
+            burst_ho_save     = bus_handover_count;
+
+            apply_reset(); init_ram_pattern(2'd0);
+            bus_handover_count = 0; cpu_safe_base = 8'h60; cpu_req_gap = 4'd0; cpu_traffic_en = 1'b1;
+            run_valid_copy_case("DEMO_S3_STEAL", 1'b1, 8'h00, 8'h80, 8'd32, 4'd1, cyc_steal);
+            cpu_traffic_en    = 1'b0;
+            steal_stall_save  = stat_bus_stall_cycles;
+            steal_maxlat_save = stat_max_req_latency;
+            steal_ho_save     = bus_handover_count;
+
+            $display("  Comparison (LEN=32, wait=1, continuous CPU):");
+            $display("   - Burst        : dma_cyc=%0d | cpu_stall=%0d | cpu_max_lat=%0d | handovers=%0d",
+                     cyc_burst, burst_stall_save, burst_maxlat_save, burst_ho_save);
+            $display("   - Cycle Steal  : dma_cyc=%0d | cpu_stall=%0d | cpu_max_lat=%0d | handovers=%0d",
+                     cyc_steal, steal_stall_save, steal_maxlat_save, steal_ho_save);
+
+            // Step 4: Fault detection (RANGE & MEM_TIMEOUT) + W1C + recovery without hard reset
+            $display("\n[DEMO STEP 4] Error Detection (RANGE & MEM_TIMEOUT), IRQ, W1C Clear & Recovery");
+            apply_reset(); init_ram_pattern(2'd0);
+            csr_write(CSR_IRQ_EN, 8'h03);
+            sync_scoreboard_pre();
+            u_scoreboard.sb_arm_task(8'd250, 8'h10, 8'd10, 1'b0);
+            csr_write(CSR_SRC, 8'd250); csr_write(CSR_DST, 8'h10); csr_write(CSR_LEN, 8'd10);
+            csr_write(CSR_COMMAND, 8'h01);
+            csr_read(CSR_STATUS, rd_val); csr_read(CSR_ERROR_CODE, err_val);
+            if (rd_val[2] !== 1'b1 || err_val[2:0] !== 3'd1 || irq !== 1'b1)
+                $fatal(1, "[DEMO S4 FAIL] RANGE error or IRQ mismatch");
+            $display("  RANGE error caught: STATUS=0x%02h ERROR_CODE=%0d IRQ=%0b", rd_val, err_val[2:0], irq);
+            verify_scoreboard_post(SB_REJECT_NO_TX);
+            csr_write(CSR_STATUS, 8'h04); // W1C clear ERROR
+
+            sync_scoreboard_pre();
+            u_scoreboard.sb_arm_task(8'h10, 8'h40, 8'd4, 1'b1);
+            force_block_mem_ready = 1'b1;
+            csr_write(CSR_SRC, 8'h10); csr_write(CSR_DST, 8'h40); csr_write(CSR_LEN, 8'd4);
+            csr_write(CSR_COMMAND, 8'h01);
+            wait_for_completion(500, cyc_out, rd_val);
+            force_block_mem_ready = 1'b0;
+            csr_read(CSR_ERROR_CODE, err_val);
+            if (rd_val[2] !== 1'b1 || err_val[2:0] !== 3'd4 || irq !== 1'b1)
+                $fatal(1, "[DEMO S4 FAIL] MEM_TIMEOUT error or IRQ mismatch");
+            $display("  MEM_TIMEOUT caught: STATUS=0x%02h ERROR_CODE=%0d IRQ=%0b", rd_val, err_val[2:0], irq);
+            verify_scoreboard_post(SB_PARTIAL_ABORT);
+            csr_write(CSR_STATUS, 8'h04); // W1C clear ERROR -> IRQ drops
+            if (irq !== 1'b0) $fatal(1, "[DEMO S4 FAIL] IRQ did not clear after W1C");
+
+            run_valid_copy_case("DEMO_S4_RECOVER", 1'b0, 8'h10, 8'h90, 8'd5, 4'd0, cyc_out);
+            $display("=================================================================");
+            $display("LIVE DEMO COMPLETED SUCCESSFULLY (MON_ERR=%0d, SB_ERR=%0d)", mon_violations, sb_errors);
+            $display("=================================================================");
             $finish;
         end
 

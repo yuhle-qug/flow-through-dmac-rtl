@@ -2,7 +2,8 @@ param(
     [int[]]$Lengths  = @(1, 4, 16, 64, 128),
     [int[]]$Waits    = @(0, 1, 3),
     [int[]]$Modes    = @(0, 1),
-    [int[]]$CpuGaps  = @(0, 8)
+    [int[]]$CpuGaps  = @(0, 8),
+    [switch]$SkipPio
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,6 +77,45 @@ $csvPath = Join-Path $resultsDir 'benchmark_results.csv'
 $header  = 'git_commit,config_id,mode,len,src,dst,ram_wait_cycles,cpu_workload,seed,cfg_cycles,dma_task_cycles,write_commits,cycles_per_word,throughput_bits_per_cyc,cpu_bus_stall_cycles,cpu_req_latency_avg,cpu_req_latency_max,bus_handover_count,pass'
 $rows    = @($header)
 
+function Parse-BmCsvLine {
+    param([string[]]$Lines)
+    $bmLine = $Lines | Where-Object { $_ -match '^BM_CSV,' } | Select-Object -Last 1
+    if (-not $bmLine) {
+        throw "Missing BM_CSV output line from simulator."
+    }
+    $kv = @{}
+    foreach ($part in ($bmLine -split ',')) {
+        if ($part -match '^([^=]+)=(.+)$') {
+            $kv[$Matches[1]] = $Matches[2]
+        }
+    }
+    return $kv
+}
+
+# 1. C0 (PIO / CPU Software Copy Baseline)
+if (-not $SkipPio) {
+    foreach ($wait in $Waits) {
+        foreach ($len in $Lengths) {
+            Push-Location $buildDir
+            try {
+                $simOut = & vvp $benchBinary '+TEST_ID=201' "+BM_LEN=$len" "+BM_WAIT=$wait"
+                if ($LASTEXITCODE -ne 0) {
+                    throw "C0_PIO benchmark point failed (len=$len, wait=$wait)."
+                }
+            } finally {
+                Pop-Location
+            }
+            $kv      = Parse-BmCsvLine -Lines $simOut
+            $totCyc  = [double]$kv['dma_cyc']
+            $cycPerW = if ($len -gt 0) { [math]::Round($totCyc / $len, 4) } else { 0 }
+            $tpBits  = if ($totCyc -gt 0) { [math]::Round(($len * 8.0) / $totCyc, 4) } else { 0 }
+
+            $rows += "$gitCommit,C0_PIO,PIO,$len,0x00,0x80,$wait,NONE,0,0,$($kv['dma_cyc']),$($kv['writes']),$cycPerW,$tpBits,0,0,0,0,$($kv['pass'])"
+        }
+    }
+}
+
+# 2. C1 (Burst Mode) & C2 (Cycle Stealing Mode)
 foreach ($mode in $Modes) {
     $configId = if ($mode -eq 0) { 'C1_BURST' } else { 'C2_CYCLE_STEAL' }
     $modeName = if ($mode -eq 0) { 'BURST' } else { 'CYCLE_STEAL' }
@@ -95,23 +135,15 @@ foreach ($mode in $Modes) {
                     Pop-Location
                 }
 
-                $bmLine = $simOut | Where-Object { $_ -match '^BM_CSV,' } | Select-Object -Last 1
-                if (-not $bmLine) {
-                    throw "Missing BM_CSV output line for mode=$mode, len=$len, wait=$wait, cpu_gap=$cpuGap."
-                }
-
-                $kv = @{}
-                foreach ($part in ($bmLine -split ',')) {
-                    if ($part -match '^([^=]+)=(.+)$') {
-                        $kv[$Matches[1]] = $Matches[2]
-                    }
-                }
-
+                $kv       = Parse-BmCsvLine -Lines $simOut
                 $dmaCyc   = [double]$kv['dma_cyc']
                 $cycPerW  = if ($len -gt 0) { [math]::Round($dmaCyc / $len, 4) } else { 0 }
                 $tpBits   = if ($dmaCyc -gt 0) { [math]::Round(($len * 8.0) / $dmaCyc, 4) } else { 0 }
+                $latSum   = [double]$kv['cpu_lat_sum']
+                $latCnt   = [double]$kv['cpu_lat_cnt']
+                $latAvg   = if ($latCnt -gt 0) { [math]::Round($latSum / $latCnt, 4) } else { 0 }
 
-                $rows += "$gitCommit,$configId,$modeName,$len,0x00,0x80,$wait,$workloadName,0,$($kv['cfg_cyc']),$($kv['dma_cyc']),$($kv['writes']),$cycPerW,$tpBits,$($kv['cpu_stall']),NA,$($kv['cpu_max_lat']),$($kv['handovers']),$($kv['pass'])"
+                $rows += "$gitCommit,$configId,$modeName,$len,0x00,0x80,$wait,$workloadName,0,$($kv['cfg_cyc']),$($kv['dma_cyc']),$($kv['writes']),$cycPerW,$tpBits,$($kv['cpu_stall']),$latAvg,$($kv['cpu_max_lat']),$($kv['handovers']),$($kv['pass'])"
             }
         }
     }
