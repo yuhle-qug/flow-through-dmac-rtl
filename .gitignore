@@ -1,0 +1,20 @@
+# Build outputs & simulator binaries
+build/
+*.vvp
+*.out
+*.o
+*.exe
+
+# Temporary waveform dumps (keep curated evidence inside results/ only)
+*.vcd
+*.fst
+*.lxt
+*.lxt2
+!results/**/*.vcd
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db
