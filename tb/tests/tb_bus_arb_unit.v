@@ -88,6 +88,17 @@ module tb_bus_arb_unit;
                 abort_task=1;
                 @(negedge clk);
                 if (active || hreq || grant) $fatal(1,"abort");
+                abort_task=0;
+                start=1;
+                @(negedge clk);
+                start=0;
+                repeat(3) begin
+                    @(negedge clk);
+                    if (!active || hreq || grant) $fatal(1,"stale grant");
+                end
+                ack=0;
+                @(negedge clk);
+                if (!hreq || grant) $fatal(1,"lost restart");
             end else begin
                 if (!timeout || hreq || active || writes) $fatal(1,"timeout");
                 @(negedge clk);
@@ -97,10 +108,10 @@ module tb_bus_arb_unit;
     endtask
 
     integer burst_latency;
-    task contention(input steal);
+    task contention(input steal, input integer stalls);
         integer i, last_cpu;
         begin
-            init_case(steal,0,0);
+            init_case(steal,0,stalls);
             for (i=0;i<8;i=i+1) begin
                 mem[16+i]=8'ha0+i;
                 mem[64+i]=0;
@@ -113,13 +124,13 @@ module tb_bus_arb_unit;
                 if (i && ((stat_done_reqs > last_cpu) != steal))
                     $fatal(1,"CPU service at word %0d",i);
                 last_cpu=stat_done_reqs;
-                repeat(2) @(negedge clk);
+                repeat(2*(stalls+1)) @(negedge clk);
                 if (writes != i+1 || mem[64+i] !== 8'ha0+i)
                     $fatal(1,"copy mismatch %0d",i);
                 if (i<7 && (grant == steal || !active)) $fatal(1,"yield");
             end
             if (active || hreq) $fatal(1,"release");
-            repeat(4) @(negedge clk);
+            repeat(4+stalls) @(negedge clk);
             if (!steal) burst_latency=stat_max_req_latency;
             else if (stat_max_req_latency >= burst_latency) $fatal(1,"latency");
             $display("mode=%0d max_latency=%0d stalls=%0d",steal,
@@ -140,8 +151,10 @@ module tb_bus_arb_unit;
         boundary(64);
         boundary(0); // No grant through edge 64
         $display("T13 PASS (interface only)");
-        contention(0);
-        contention(1);
+        contention(0,0);
+        contention(1,0);
+        contention(0,3);
+        contention(1,3);
         $display("T19 PASS");
         $finish;
     end

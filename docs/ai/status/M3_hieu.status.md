@@ -5,7 +5,7 @@
 - **Nhánh đang làm:** `feat/m3-bus-interface-arbiter`
 - **Mốc hiện tại:** M1 — đã kiểm thử riêng phần bus M3.
 - **Module RTL đã sẵn sàng ghép:** `dma_bus_interface` và hai model CPU, arbiter.
-- **Trạng thái kiểm thử gần nhất:** PASS unit T12, T13 (giao diện), T19 với RAM và Core giả lập. Log local `build/m3.log`.
+- **Trạng thái kiểm thử gần nhất:** PASS unit T12, T13 (giao diện, cả khởi động lại), T19 (RAM giả lập chờ 0 và 3 chu kỳ). Log local `build/m3.log`.
 - **Lời nhắn nhanh cho đồng đội:** @M4 @M5 Khi ghép top cần xác nhận xung commit và CSR BUSY/ERROR/ERROR_CODE=3 khi timeout.
 
 ---
@@ -27,3 +27,4 @@
 - **Khởi tạo dự án (M0):** Khởi tạo hồ sơ nhiệm vụ `docs/team/M3_HIEU_BUS_INTERFACE_ARB.md` và khóa giao diện cổng `v1.0`.
 - **2026-12-20:** Viết bốn file M3. `iverilog -g2012 -Wall -s tb_bus_arb_unit -o build/m3.vvp rtl/dma_bus_interface.v tb/models/bus_arbiter.v tb/models/cpu_bus_master.v tb/tests/tb_bus_arb_unit.v` và `vvp build/m3.vvp` thoát 0. T12 chờ RAM 5 chu kỳ, T13 cấp cạnh 63/64 và timeout cạnh 64, T19 sao chép 8 word. Chờ tích hợp với M1/M2/M4/M5.
 - **2026-12-20:** Chạy lại unit test trên bộ mã M3 trước khi commit. Icarus Verilog và vvp thoát 0, T12/T13/T19 PASS trong phạm vi mô phỏng riêng. Bước tiếp theo là kiểm tra CSR và RAM thật khi tích hợp.
+- **2026-12-20:** Giữ yêu cầu START mới trong lúc chờ HLDA cũ hạ sau khi kết thúc. Kiểm thử khởi động lại sau abort và tranh chấp khi RAM chờ 3 chu kỳ. Chạy lại iverilog -g2012 -Wall và vvp như trên, thoát 0. T12/T13/T19 PASS ở cấp unit.

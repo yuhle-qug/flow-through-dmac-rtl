@@ -70,7 +70,14 @@ module dma_bus_interface #(
                         state <= YIELD_BUS;
                 end
                 YIELD_BUS: if (!hlda) state <= WAIT_DREQ;
-                FINISH: if (!hlda) state <= IDLE;
+                FINISH: begin
+                    // BUSY may already be clear while the previous grant drains.
+                    // WAIT_DREQ still requires a low HLDA before requesting.
+                    if (task_start_pulse) begin
+                        steal <= cfg_mode;
+                        state <= WAIT_DREQ;
+                    end else if (!hlda) state <= IDLE;
+                end
                 default: state <= IDLE;
             endcase
         end
