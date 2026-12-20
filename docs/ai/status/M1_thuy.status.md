@@ -18,7 +18,7 @@
 - [x] **[M1-4]** Viết `tb/tests/tb_mem_subsys_unit.v` kiểm chứng `T08, T09, T10` cấp phân hệ và chạy `iverilog -g2012 -Wall`.
 
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
-- [ ] **[Báo cáo]** Soạn bản thảo Chương 1 (PIO vs DMA, cấu trúc 3 đường Bus hệ thống).
+- [ ] **[Báo cáo]** Thúy đọc duyệt bản thảo `docs/report/CH1_INTRODUCTION_DRAFT.md`, bổ sung lần xuất bản/năm/số trang tài liệu tham khảo.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 - **Gửi đi:** `@M4 (Đức Mạnh)` có thể code `datapath.v` song song ngay bây giờ bằng đúng prototype `regn` và `counter_n` trong `04_MODULE_INTERFACES.md`.
@@ -27,3 +27,4 @@
 ## 5. Lịch sử phiên (Session Log)
 - **Khởi tạo dự án (M0):** Khởi tạo hồ sơ nhiệm vụ `docs/team/M1_THUY_BUS_ADAPTER_BENCH.md` và khóa giao diện cổng `v1.0`.
 - **Phiên 1 (2026-12-20):** Viết 4 module của M1 và `tb/tests/tb_mem_subsys_unit.v` đúng cổng đã khóa; cài Icarus Verilog 13.0. Unit test PASS 3386 check (exit 0, 0 cảnh báo), độ trễ 0/1/2/5/7/15; cài thử 6 lỗi vào bản sao, testbench bắt được 6/6. Đã push và mở PR. Tiếp theo: nháp Chương 1.
+- **Phiên 1, tiếp (2026-12-20):** Soạn bản thảo Chương 1 trên nhánh `docs/m1-chapter1-draft`, đã mở PR riêng. Công thức PIO/DMA là mô hình ước lượng, chưa có số đo.
