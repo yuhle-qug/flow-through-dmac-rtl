@@ -2,22 +2,22 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M1` — Nguyễn Thị Minh Thúy (`Bus/Memory Adapter & Benchmark`)
-- **Nhánh đang làm:** `chưa tạo nhánh (chuẩn bị feat/m1-mem-adapter-ram)`
+- **Nhánh đang làm:** `feat/m1-mem-adapter-ram` (đã push, chờ review PR)
 - **Mốc hiện tại:** `M1` (Thiết kế khối cơ sở & RAM model)
-- **Module RTL đã sẵn sàng ghép:** *(Chưa có — đang chuẩn bị viết `regn.v`, `counter_n.v`, `dmac_mem_adapter.v`)*
-- **Trạng thái kiểm thử gần nhất:** `NOT_RUN`
-- **Lời nhắn nhanh cho đồng đội:** `@M4` Mình sẽ ưu tiên xong `regn.v` và `counter_n.v` trước tiên để bạn gọi trong `datapath.v` theo đúng cổng Mục 1 của `04_MODULE_INTERFACES.md`.
+- **Module RTL đã sẵn sàng ghép:** `regn.v`, `counter_n.v`, `dmac_mem_adapter.v` và model `sync_ram_wait.v` (đạt unit test, chờ merge PR)
+- **Trạng thái kiểm thử gần nhất:** `PASS` — `tb_mem_subsys_unit.v` 3386 check, exit 0; `iverilog 13.0 -g2012 -Wall` 0 cảnh báo. Chưa chạy tích hợp cấp top.
+- **Lời nhắn nhanh cho đồng đội:** `@M4` `regn.v`, `counter_n.v` đã có trên nhánh này để dùng trong `datapath.v`, nhờ bạn review RTL. `@M5` Đã đủ 4 file của M1, nhờ bạn review `sync_ram_wait.v`.
 
 ---
 
 ## 2. Việc đã hoàn thành (Done)
 - [x] **[M0]** Thống nhất hợp đồng cổng cho `regn`, `counter_n`, `dmac_mem_adapter` và `sync_ram_wait` tại `docs/spec/04_MODULE_INTERFACES.md`.
+- [x] **[M1-1]** Viết `rtl/regn.v` và `rtl/counter_n.v` hỗ trợ tham số hóa `WIDTH` chuẩn.
+- [x] **[M1-2]** Viết `rtl/dmac_mem_adapter.v` khóa tín hiệu theo `bus_granted` và chuyển đổi cực tính `mem_rd_n`/`mem_wr_n`.
+- [x] **[M1-3]** Viết `tb/models/sync_ram_wait.v` hỗ trợ cả `cfg_latency = 0` và `cfg_latency > 0` kèm hủy yêu cầu treo khi mất request.
+- [x] **[M1-4]** Viết `tb/tests/tb_mem_subsys_unit.v` kiểm chứng `T08, T09, T10` cấp phân hệ và chạy `iverilog -g2012 -Wall`.
 
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
-- [ ] **[M1-1]** Viết `rtl/regn.v` và `rtl/counter_n.v` hỗ trợ tham số hóa `WIDTH` chuẩn.
-- [ ] **[M1-2]** Viết `rtl/dmac_mem_adapter.v` khóa tín hiệu theo `bus_granted` và chuyển đổi cực tính `mem_rd_n`/`mem_wr_n`.
-- [ ] **[M1-3]** Viết `tb/models/sync_ram_wait.v` hỗ trợ cả `cfg_latency = 0` và `cfg_latency > 0` kèm hủy yêu cầu treo khi mất request.
-- [ ] **[M1-4]** Viết `tb/tests/tb_mem_subsys_unit.v` kiểm chứng `T08, T09, T10` cấp phân hệ và chạy `iverilog -g2012 -Wall`.
 - [ ] **[Báo cáo]** Soạn bản thảo Chương 1 (PIO vs DMA, cấu trúc 3 đường Bus hệ thống).
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
@@ -26,3 +26,4 @@
 
 ## 5. Lịch sử phiên (Session Log)
 - **Khởi tạo dự án (M0):** Khởi tạo hồ sơ nhiệm vụ `docs/team/M1_THUY_BUS_ADAPTER_BENCH.md` và khóa giao diện cổng `v1.0`.
+- **Phiên 1 (2026-12-20):** Viết 4 module của M1 và `tb/tests/tb_mem_subsys_unit.v` đúng cổng đã khóa; cài Icarus Verilog 13.0. Unit test PASS 3386 check (exit 0, 0 cảnh báo), độ trễ 0/1/2/5/7/15; cài thử 6 lỗi vào bản sao, testbench bắt được 6/6. Đã push và mở PR. Tiếp theo: nháp Chương 1.
