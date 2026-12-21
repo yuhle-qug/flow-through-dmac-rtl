@@ -2,7 +2,7 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M1` — Nguyễn Thị Minh Thúy (`Bus/Memory Adapter & Benchmark`)
-- **Nhánh đang làm:** `feat/m1-plot-benchmark` (PR #12) và `docs/m1-chapter1-draft` (PR #11), cả hai chờ merge vào `main`
+- **Nhánh đang làm:** `docs/m1-chapter6-draft` (bản thảo Ch.6, tách từ `feat/m1-plot-benchmark`); PR #11 (Ch.1) và PR #12 (biểu đồ) chờ merge vào `main`
 - **Mốc hiện tại:** `M5` (biểu đồ benchmark) → `M6` (Chương 1, Chương 6)
 - **Module RTL đã sẵn sàng ghép:** `regn.v`, `counter_n.v`, `dmac_mem_adapter.v`, `sync_ram_wait.v` đã có trên `main` (PR #2)
 - **Trạng thái kiểm thử gần nhất:** `tb_mem_subsys_unit.v` PASS 3386 check (exit 0). `scripts/plot_benchmark.py` chạy OK trên `benchmark_results.csv` 75 dòng (đều pass=1), sinh đủ 3 PNG theo `02_BENCHMARK_SPEC.md` mục 4.
@@ -21,8 +21,9 @@
 
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
 - [ ] **[Báo cáo]** Bổ sung lần xuất bản/năm/số trang tài liệu tham khảo trong `CH1_INTRODUCTION_DRAFT.md`.
-- [ ] **[M6]** Viết Chương 6 dựa trên 3 biểu đồ: Burst nhanh (~2,05 chu kỳ/word ở LEN=128) nhưng CPU chờ tới ~260 chu kỳ; Cycle Stealing 8 chu kỳ/word (chậm hơn PIO 6) nhưng CPU gần như không phải chờ.
-- [ ] **[M6]** Cân nhắc vẽ thêm đường `(cfg_cycles + dma_task_cycles)/len` để thể hiện chi phí cấu hình được chia dần.
+- [x] **[M6]** Bản thảo Chương 6 `docs/report/CH6_PERFORMANCE_DRAFT.md` (chờ Thúy đọc duyệt). Chi phí cấu hình đưa vào Bảng 6.1 thay vì vẽ thêm đường.
+- [ ] **[M6]** Chạy lại `run_benchmark.ps1` trên commit cuối trước khi nộp (CSV hiện ghi `87393bc`).
+- [ ] **[M6]** Nhờ `@M5` kiểm tra điểm đo Burst `w=3`: `cpu_req_latency_max=5` mâu thuẫn với `cpu_bus_stall_cycles=1028`.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 - **Gửi đi:** `@M4 (Đức Mạnh)` có thể code `datapath.v` song song ngay bây giờ bằng đúng prototype `regn` và `counter_n` trong `04_MODULE_INTERFACES.md`.
@@ -32,3 +33,4 @@
 - **Khởi tạo dự án (M0):** Khởi tạo hồ sơ nhiệm vụ `docs/team/M1_THUY_BUS_ADAPTER_BENCH.md` và khóa giao diện cổng `v1.0`.
 - **Phiên 1 (2026-12-20):** Viết 4 module của M1 và `tb/tests/tb_mem_subsys_unit.v` đúng cổng đã khóa; cài Icarus Verilog 13.0. Unit test PASS 3386 check (exit 0, 0 cảnh báo), độ trễ 0/1/2/5/7/15; cài thử 6 lỗi vào bản sao, testbench bắt được 6/6. Đã push và mở PR. Tiếp theo: nháp Chương 1.
 - **Phiên 2 (2026-12-22):** Gộp `main@85358ea`. Phát hiện Ch.1 chưa lên `main` nên mở PR #11. Viết `plot_benchmark.py` và sinh 3 biểu đồ, mở PR #12.
+- **Phiên 2, tiếp (2026-12-22):** Soạn bản thảo Chương 6 trên nhánh `docs/m1-chapter6-draft` từ CSV 75 điểm. Burst khớp `2(1+w)·LEN+6`, hòa vốn với PIO tại `LEN>2,75` mọi `w`. Phát hiện số đo bất thường Burst `w=3` và `cfg_cycles=5` ghi cố định trong testbench.
