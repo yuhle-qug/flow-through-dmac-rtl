@@ -2,11 +2,11 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M5` — Lê Quang Huy (`Top Integration, Verification Lead & Team Coordinator`)
-- **Nhánh đang làm:** `feat/m5-hardening-benchmark-handoff` (PR #8 đã merge vào `main` tại `87393bc`)
-- **Mốc hiện tại:** `M5 (Tích hợp M1..M5, hardening 3 điểm từ M4, xuất đủ CSV regression & benchmark, lập kế hoạch bàn giao M5 → M6)`
-- **Module/Tài liệu sẵn sàng ghép:** `tb/checkers/dmac_monitors.v`, `tb/tests/tb_m5_checkers_self_test.v`, `tb/DMAC_tb.v`, `results/regression/regression_summary.csv` (21 dòng), `results/benchmark/benchmark_results.csv` (75 dòng), `docs/ai/MILESTONE_BOARD.md`, `docs/report/CH5_VERIFICATION_DRAFT.md`, `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`
-- **Trạng thái kiểm thử gần nhất:** `PASS` — `run_regression.ps1` (`21/21 PASS`, `SB_ERR=0, MON_ERR=0`, self-test `9/9` lỗi tiêm vào, `-Wall` `0` warning, exit `0`) và `run_benchmark.ps1` (`75/75 PASS`, exit `0`). Riêng `run_live_demo.ps1` **PASS Step 1..3**, dừng ở Step 4 do `Ctrl_reg_file.v` (`M2`) chưa cài đặt `STATUS W1C`.
-- **Lời nhắn nhanh cho đồng đội:** `@M1` Đã có `results/benchmark/benchmark_results.csv` thật (75 điểm), nhờ bạn merge `docs/m1-chapter1-draft` vào `main` và viết/chạy `scripts/plot_benchmark.py`. `@M2` **Ưu tiên cao nhất:** bổ sung `STATUS W1C` (`0x7`) vào `rtl/Ctrl_reg_file.v` để qua Step 4 Demo & `T18`, kèm `tb_csr_unit.v`. `@M4` Đã thêm đủ 3 góp ý (core-level `INV-01`, `T14` 63/64, `T15` 3 pha reset). Chi tiết tại `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
+- **Nhánh đang làm:** `main` (đã merge PR #9 `eea19a1` và PR #10 `c8ae76b` của M2)
+- **Mốc hiện tại:** `M6 (Demo 4/4 PASS, đủ 4/4 unit test M1..M4 PASS; đã hoàn thiện bộ slide Beamer 6 chương + Kết luận trên Overleaf)`
+- **Module/Tài liệu sẵn sàng ghép:** `overleaf_report/` (bộ slide Beamer 16:9 đầy đủ 6 chương + Kết luận/Tham khảo, đã thêm vào `.gitignore`), `results/regression/regression_summary.csv` (21 dòng), `results/benchmark/benchmark_results.csv` (75 dòng), `docs/ai/MILESTONE_BOARD.md`, `docs/report/CH5_VERIFICATION_DRAFT.md`, `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`
+- **Trạng thái kiểm thử gần nhất:** `PASS` — trên `main@c8ae76b`: `tb_csr_unit.v` (`M2`) **PASS 7/7** (`-g2012 -Wall`, `0` warning), **`run_live_demo.ps1` PASS 4/4 bước** (`MON_ERR=0, SB_ERR=0`, exit `0`), `run_regression.ps1` (`21/21 PASS`), `run_benchmark.ps1` (`75/75 PASS`).
+- **Lời nhắn nhanh cho đồng đội:** `@M2` Cảm ơn Dương, PR #10 đã giúp `tb_csr_unit` PASS 7/7 và Live Demo đạt **4/4 PASS**! `@M1` Nhờ em merge `docs/m1-chapter1-draft` vào `main` và bổ sung `scripts/plot_benchmark.py` nếu cần ảnh PNG ngoài. `@M3` Nhờ hoàn thiện Ch.3 trên `main`.
 
 ---
 
@@ -21,9 +21,9 @@
 - [x] **[M5-7 — Xuất CSV thật & Cập nhật Báo cáo/Điều phối]** Sinh `results/regression/regression_summary.csv` (`21/21 PASS`) và `results/benchmark/benchmark_results.csv` (`75/75 PASS`), cập nhật `docs/ai/MILESTONE_BOARD.md`, điền số liệu thật vào `docs/report/CH5_VERIFICATION_DRAFT.md`, và soạn `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
 
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
-- [ ] **[PR M5]** Commit, push nhánh `feat/m5-hardening-benchmark-handoff` và merge vào `main`.
-- [ ] **[Review PR `M2`]** Ngay khi `@M2` mở PR bổ sung `STATUS W1C` + `tb_csr_unit.v`: review, merge vào `main`, sau đó chạy lại `run_regression.ps1` và `run_live_demo.ps1` để xác nhận **Demo 4/4 PASS**.
-- [ ] **[M6]** Phối hợp gom Ch.1 (`@M1`), Ch.2 (`@M2`), Ch.3 (`@M3`), Ch.4 (`@M4`), Ch.5 (`@M5`), Ch.6 (`@M1 + @M5`), tổng hợp báo cáo PDF/slide Beamer và gắn tag `v1.0-final`.
+- [x] **[Review & Verify PR #10 `M2`]** Pull `main@c8ae76b`, chạy `tb_csr_unit.v` (**PASS 7/7**, 0 warning `-Wall`) và `scripts/run_live_demo.ps1` (**PASS 4/4 bước**, `MON_ERR=0, SB_ERR=0`, exit `0`).
+- [x] **[M6 — Slide Beamer Overleaf]** Thêm `overleaf_report/` vào `.gitignore`; hoàn thiện đủ 6 chương + Kết luận/Tài liệu tham khảo (`ch1_intro.tex`..`ch7_conclusion.tex`) kèm biểu đồ vector `pgfplots` trích trực tiếp từ `benchmark_results.csv` và biên dịch sạch bằng `pdflatex`.
+- [ ] **[M6 — Finalize]** Push thay đổi lên Overleaf, điền tên GV hướng dẫn ở `main.tex`, chạy lại `run_regression.ps1` trên `main@c8ae76b` nếu cần cập nhật commit hash mới trong CSV và gắn tag `v1.0-final`.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 - Toàn bộ hướng dẫn bàn giao chi tiết, thứ tự merge PR và mẫu tin nhắn gửi từng người nằm tại `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
@@ -33,3 +33,4 @@
 - **Khởi tạo dự án (M0):** `72e6440` — khóa đặc tả & giao thức đa AI.
 - **Phiên 2 & 3 (M5 Infrastructure):** `7c48daa`, `15cdf03` → đã merge vào `main` qua PR #8 (`87393bc`).
 - **Phiên 4 (2026-12-21 — Tích hợp M1..M5, Hardening & Bàn giao M5 → M6):** Pull `main` (`87393bc`), chạy baseline & 3 unit test M1/M3/M4 (tất cả PASS trừ Demo S4 W1C của M2); tạo nhánh `feat/m5-hardening-benchmark-handoff`, bổ sung 3 điểm hardening từ M4, chạy `run_regression.ps1` (`REG_EXIT=0`, 21/21 PASS, self-test 9/9) và `run_benchmark.ps1` (`BENCH_EXIT=0`, 75/75 PASS); cập nhật `MILESTONE_BOARD.md`, `CH5_VERIFICATION_DRAFT.md`, tạo `TEAM_HANDOFF_M5_TO_M6.md`.
+- **Phiên 5 (2026-12-21 — Pull `c8ae76b`, Demo 4/4 PASS & Slide Beamer Overleaf 6 chương):** Pull `origin/main` (`c8ae76b`, gồm PR #9 của M5 và PR #10 `STATUS W1C` + `tb_csr_unit.v` của M2). Xác minh `tb_csr_unit.v` PASS 7/7 (`-g2012 -Wall`, 0 cảnh báo) và `scripts/run_live_demo.ps1` PASS 4/4 bước (`MON_ERR=0, SB_ERR=0`, exit 0). Thêm `overleaf_report/` vào `.gitignore`, soạn đủ 6 chương + Kết luận/Tài liệu tham khảo trên template Beamer Overleaf (với 3 biểu đồ `pgfplots` trích số liệu thật từ `benchmark_results.csv`), biên dịch sạch PDF bằng `pdflatex`.
