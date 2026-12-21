@@ -132,6 +132,7 @@ module tb_m5_checkers_self_test;
     reg  [7:0] dma_addr, dma_wdata, dma_rdata;
     reg        dma_ready;
     reg        task_start_pulse, abort_pulse, status_done, status_error;
+    reg        core_req_valid, core_bus_granted;
     reg        bounds_check_en;
     reg  [7:0] exp_dst, exp_len;
 
@@ -176,6 +177,8 @@ module tb_m5_checkers_self_test;
         .dma_addr         (dma_addr),
         .dma_wdata        (dma_wdata),
         .dma_ready        (dma_ready),
+        .core_req_valid   (clean_phase_en & core_req_valid),
+        .core_bus_granted (clean_phase_en & core_bus_granted),
         .task_start_pulse (clean_phase_en & task_start_pulse),
         .abort_pulse      (clean_phase_en & abort_pulse),
         .status_done      (clean_phase_en & status_done),
@@ -202,6 +205,8 @@ module tb_m5_checkers_self_test;
         .dma_addr         (dma_addr),
         .dma_wdata        (dma_wdata),
         .dma_ready        (dma_ready),
+        .core_req_valid   (!clean_phase_en & core_req_valid),
+        .core_bus_granted (!clean_phase_en & core_bus_granted),
         .task_start_pulse (!clean_phase_en & task_start_pulse),
         .abort_pulse      (!clean_phase_en & abort_pulse),
         .status_done      (!clean_phase_en & status_done),
@@ -229,6 +234,8 @@ module tb_m5_checkers_self_test;
             abort_pulse      = 1'b0;
             status_done      = 1'b0;
             status_error     = 1'b0;
+            core_req_valid   = 1'b0;
+            core_bus_granted = 1'b0;
             bounds_check_en  = 1'b0;
             exp_dst          = 8'h30;
             exp_len          = 8'd5;
@@ -270,6 +277,7 @@ module tb_m5_checkers_self_test;
             // Acquire bus (simulate Cycle Stealing release between words)
             @(negedge clk);
             dma_hreq = 1'b1; dma_hlda = 1'b1; dma_bus_oe = 1'b1;
+            core_bus_granted = 1'b1; core_req_valid = 1'b1;
 
             // Read with 2 wait cycles
             dma_rd_n  = 1'b0; dma_wr_n = 1'b1;
@@ -298,6 +306,7 @@ module tb_m5_checkers_self_test;
             @(negedge clk);
             dma_rd_n = 1'b1; dma_wr_n = 1'b1; dma_ready = 1'b0;
             dma_hreq = 1'b0; dma_hlda = 1'b0; dma_bus_oe = 1'b0;
+            core_req_valid = 1'b0; core_bus_granted = 1'b0;
             @(posedge clk);
         end
 
@@ -333,6 +342,14 @@ module tb_m5_checkers_self_test;
         @(posedge clk); #1;
         if (mon_fault_errs == before_cnt || mon_fault_last !== 4'd1) $fatal(1, "Failed to catch INV-01");
         @(negedge clk); dma_rd_n = 1'b1;
+
+        // Fault 8 (INV-01 core-level): Adapter masks bus, but core holds req_valid=1 with bus_granted=0
+        before_cnt = mon_fault_errs;
+        @(negedge clk); dma_rd_n = 1'b1; dma_wr_n = 1'b1;
+        core_req_valid = 1'b1; core_bus_granted = 1'b0;
+        @(posedge clk); #1;
+        if (mon_fault_errs == before_cnt || mon_fault_last !== 4'd1) $fatal(1, "Failed to catch core-level INV-01");
+        @(negedge clk); core_req_valid = 1'b0; core_bus_granted = 1'b0;
 
         // Fault 2 (INV-02): Dual bus grant (CPU + DMA)
         before_cnt = mon_fault_errs;

@@ -147,6 +147,26 @@ module DMAC_tb;
     wire [DATA_WIDTH-1:0] ram_rdata;
     wire                  ram_ready;
 
+    // External Stall Injector (allows >15 wait cycles for exact T14 boundary & T15 mid-reset)
+    reg                   stall_inject_en;
+    reg                   stall_target_write;
+    integer               stall_rem;
+
+    wire stall_hit = stall_inject_en && (stall_rem > 0) &&
+                     dma_hlda_to_dut && dma_bus_oe &&
+                     (stall_target_write ? !ram_wr_n : !ram_rd_n);
+    wire ram_rd_n_to_ram  = (force_block_mem_ready || stall_hit) ? 1'b1 : ram_rd_n;
+    wire ram_wr_n_to_ram  = (force_block_mem_ready || stall_hit) ? 1'b1 : ram_wr_n;
+    wire ram_ready_to_arb = (force_block_mem_ready || stall_hit) ? 1'b0 : ram_ready;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            stall_rem <= 0;
+        end else if (stall_hit) begin
+            stall_rem <= stall_rem - 1;
+        end
+    end
+
     // Monitor & Scoreboard Coordination
     reg                   mon_bounds_en;
     reg  [ADDR_WIDTH-1:0] mon_exp_dst;
@@ -266,7 +286,7 @@ module DMAC_tb;
         .ram_addr   (ram_addr),
         .ram_wdata  (ram_wdata),
         .ram_rdata  (ram_rdata),
-        .ram_ready  (ram_ready)
+        .ram_ready  (ram_ready_to_arb)
     );
 
     sync_ram_wait #(
@@ -277,8 +297,8 @@ module DMAC_tb;
         .clk         (clk),
         .rst_n       (rst_n),
         .cfg_latency (cfg_ram_latency),
-        .mem_rd_n    (ram_rd_n),
-        .mem_wr_n    (ram_wr_n),
+        .mem_rd_n    (ram_rd_n_to_ram),
+        .mem_wr_n    (ram_wr_n_to_ram),
         .mem_addr    (ram_addr),
         .mem_wdata   (ram_wdata),
         .mem_rdata   (ram_rdata),
@@ -326,6 +346,8 @@ module DMAC_tb;
         .dma_addr         (dma_addr),
         .dma_wdata        (dma_wdata),
         .dma_ready        (dma_ready_to_dut),
+        .core_req_valid   (u_dmac.req_valid),
+        .core_bus_granted (u_dmac.bus_granted),
         .task_start_pulse (u_dmac.task_start_pulse),
         .abort_pulse      (u_dmac.hw_err_pulse),
         .status_done      (u_dmac.status_done),
@@ -352,6 +374,9 @@ module DMAC_tb;
             dreq                  = 1'b1;
             force_block_hlda      = 1'b0;
             force_block_mem_ready = 1'b0;
+            stall_inject_en       = 1'b0;
+            stall_target_write    = 1'b0;
+            stall_rem             = 0;
             cpu_traffic_en        = 1'b0;
             cpu_req_gap           = 4'd2;
             cpu_safe_base         = 8'h60;
@@ -497,6 +522,111 @@ module DMAC_tb;
             mon_bounds_en = 1'b0;
             $display("[PASS] %0s | mode=%0d src=0x%02h dst=0x%02h len=%0d wait=%0d cycles=%0d",
                      tag, mode_bit, src, dst, len, ram_wait, dma_cycles);
+        end
+    endtask
+
+    // T15 Helper: Assert rst_n mid-transaction (0: Read-wait, 1: Write-wait, 2: Cycle Stealing Yield)
+    task run_mid_reset_case(
+        input [8*24-1:0] tag,
+        input [1:0]      phase_sel
+    );
+        reg [7:0]  dst_addr;
+        reg        mode_sel;
+        reg [31:0] writes_before_rst;
+        reg [7:0]  st_after;
+        integer    guard, cyc_rec;
+        begin
+            dst_addr = (phase_sel == 2'd0) ? 8'h90 :
+                       ((phase_sel == 2'd1) ? 8'hA0 : 8'hB0);
+            mode_sel = (phase_sel == 2'd2) ? 1'b1 : 1'b0;
+
+            init_ram_pattern(2'd0);
+            sync_scoreboard_pre();
+            u_scoreboard.sb_arm_task(8'h10, dst_addr, 8'd4, 1'b1);
+            mon_bounds_en = 1'b1;
+            mon_exp_dst   = dst_addr;
+            mon_exp_len   = 8'd4;
+
+            if (phase_sel == 2'd0) begin
+                cfg_ram_latency    = 4'd0;
+                stall_target_write = 1'b0;
+                stall_rem          = 30;
+                stall_inject_en    = 1'b1;
+            end else if (phase_sel == 2'd1) begin
+                cfg_ram_latency    = 4'd0;
+                stall_target_write = 1'b1;
+                stall_rem          = 30;
+                stall_inject_en    = 1'b1;
+            end else begin
+                cfg_ram_latency = 4'd1;
+                cpu_safe_base   = 8'h60;
+                cpu_req_gap     = 4'd0;
+                cpu_traffic_en  = 1'b1;
+            end
+
+            csr_write(CSR_MODE, {7'd0, mode_sel});
+            csr_write(CSR_SRC,  8'h10);
+            csr_write(CSR_DST,  dst_addr);
+            csr_write(CSR_LEN,  8'd4);
+            csr_write(CSR_COMMAND, 8'h01);
+
+            guard = 0;
+            if (phase_sel == 2'd0) begin
+                while (!(dma_hlda_to_dut && dma_bus_oe && !dma_rd_n && !dma_ready_to_dut) && guard < 500) begin
+                    @(posedge clk);
+                    guard = guard + 1;
+                end
+                if (guard >= 500) $fatal(1, "[%0s FAIL] Did not reach Read-wait state", tag);
+                repeat (2) @(posedge clk);
+            end else if (phase_sel == 2'd1) begin
+                while (!(dma_hlda_to_dut && dma_bus_oe && !dma_wr_n && !dma_ready_to_dut) && guard < 500) begin
+                    @(posedge clk);
+                    guard = guard + 1;
+                end
+                if (guard >= 500) $fatal(1, "[%0s FAIL] Did not reach Write-wait state", tag);
+                repeat (2) @(posedge clk);
+            end else begin
+                while (!((sb_write_commits >= 32'd1) && u_dmac.task_active && !u_dmac.bus_granted) && guard < 1000) begin
+                    @(posedge clk);
+                    guard = guard + 1;
+                end
+                if (guard >= 1000) $fatal(1, "[%0s FAIL] Did not reach Cycle Stealing yield state", tag);
+            end
+
+            writes_before_rst = sb_write_commits;
+            if ((phase_sel == 2'd0 || phase_sel == 2'd1) && (writes_before_rst !== 32'd0)) begin
+                $fatal(1, "[%0s FAIL] Expected 0 writes before wait-state reset, got %0d", tag, writes_before_rst);
+            end
+            if ((phase_sel == 2'd2) && ((writes_before_rst < 32'd1) || (writes_before_rst >= 32'd4))) begin
+                $fatal(1, "[%0s FAIL] Expected partial writes (1..3) before yield reset, got %0d", tag, writes_before_rst);
+            end
+
+            #1;
+            rst_n              = 1'b0;
+            stall_inject_en    = 1'b0;
+            stall_target_write = 1'b0;
+            stall_rem          = 0;
+            cpu_traffic_en     = 1'b0;
+            mon_bounds_en      = 1'b0;
+            repeat (2) @(posedge clk);
+            #1;
+            rst_n = 1'b1;
+
+            // Observe 10 idle cycles for INV-07 (zero late request / zero late write)
+            repeat (10) @(posedge clk);
+            if (sb_write_commits !== writes_before_rst) begin
+                $fatal(1, "[%0s FAIL] Late write commit occurred after mid-reset (%0d -> %0d)",
+                       tag, writes_before_rst, sb_write_commits);
+            end
+            csr_read(CSR_STATUS, st_after);
+            if (st_after !== 8'h00) begin
+                $fatal(1, "[%0s FAIL] STATUS after mid-reset = 0x%02h != 0x00", tag, st_after);
+            end
+            verify_scoreboard_post(SB_PARTIAL_ABORT);
+
+            // Clean recovery task after mid-transaction reset
+            run_valid_copy_case("T15_RECOVER", 1'b0, 8'h20, 8'hC0, 8'd4, 4'd0, cyc_rec);
+            $display("[PASS] %0s | writes_before_rst=%0d | recovery_cycles=%0d", tag, writes_before_rst, cyc_rec);
         end
     endtask
 
@@ -854,31 +984,91 @@ module DMAC_tb;
             $display("[PASS] T13 BUS_TIMEOUT detection & clean abort");
         end
 
-        // T14: MEM_TIMEOUT & Recovery
+        // T14: MEM_TIMEOUT Exact Boundary (N-1 = 63 PASS vs N = 64 FAIL) & Recovery
         if (test_id == 0 || test_id == 14) begin
+            init_ram_pattern(2'd0);
+
+            // 14a: Read stall 63 cycles -> MUST SUCCEED
+            stall_target_write = 1'b0;
+            stall_rem          = TIMEOUT_CYCLES - 1;
+            stall_inject_en    = 1'b1;
+            run_valid_copy_case("T14_RD_STALL63_OK", 1'b0, 8'h10, 8'h40, 8'd3, 4'd0, cyc_out);
+            stall_inject_en    = 1'b0;
+
+            // 14b: Read stall 64 cycles -> MUST MEM_TIMEOUT (ERROR_CODE=4, 0 read, 0 write)
             sync_scoreboard_pre();
-            u_scoreboard.sb_arm_task(8'h10, 8'h40, 8'd4, 1'b1);
-            force_block_mem_ready = 1'b1;
-            csr_write(CSR_SRC, 8'h10);
-            csr_write(CSR_DST, 8'h40);
-            csr_write(CSR_LEN, 8'd4);
+            u_scoreboard.sb_arm_task(8'h10, 8'h50, 8'd3, 1'b1);
+            cfg_ram_latency    = 4'd0;
+            stall_target_write = 1'b0;
+            stall_rem          = TIMEOUT_CYCLES;
+            stall_inject_en    = 1'b1;
+            csr_write(CSR_MODE, 8'h00);
+            csr_write(CSR_SRC,  8'h10);
+            csr_write(CSR_DST,  8'h50);
+            csr_write(CSR_LEN,  8'd3);
             csr_write(CSR_COMMAND, 8'h01);
             wait_for_completion(500, cyc_out, rd_val);
-            force_block_mem_ready = 1'b0;
-            repeat (4) @(posedge clk); // Verify INV-07 zero late-commit window
+            stall_inject_en = 1'b0;
+            stall_rem       = 0;
+            repeat (6) @(posedge clk); // Verify INV-07 zero late-commit window
             csr_read(CSR_ERROR_CODE, err_val);
-            if (rd_val[2] !== 1'b1 || err_val[2:0] !== 3'd4) $fatal(1, "[T14 FAIL] Expected MEM_TIMEOUT=4");
+            if (rd_val[2] !== 1'b1 || err_val[2:0] !== 3'd4)
+                $fatal(1, "[T14b FAIL] Expected MEM_TIMEOUT=4 on read stall 64, got STATUS=0x%02h ERR=%0d", rd_val, err_val[2:0]);
+            if (sb_read_commits !== 32'd0 || sb_write_commits !== 32'd0)
+                $fatal(1, "[T14b FAIL] Read stall 64 expected R=0 W=0, got R=%0d W=%0d", sb_read_commits, sb_write_commits);
             verify_scoreboard_post(SB_PARTIAL_ABORT);
             csr_write(CSR_STATUS, 8'h04);
-            $display("[PASS] T14 MEM_TIMEOUT & zero late-commit recovery");
+
+            // 14c: Write stall 63 cycles -> MUST SUCCEED
+            stall_target_write = 1'b1;
+            stall_rem          = TIMEOUT_CYCLES - 1;
+            stall_inject_en    = 1'b1;
+            run_valid_copy_case("T14_WR_STALL63_OK", 1'b0, 8'h10, 8'h60, 8'd3, 4'd0, cyc_out);
+            stall_inject_en    = 1'b0;
+
+            // 14d: Write stall 64 cycles -> MUST MEM_TIMEOUT (ERROR_CODE=4, 1 read, 0 write)
+            sync_scoreboard_pre();
+            u_scoreboard.sb_arm_task(8'h10, 8'h70, 8'd3, 1'b1);
+            cfg_ram_latency    = 4'd0;
+            stall_target_write = 1'b1;
+            stall_rem          = TIMEOUT_CYCLES;
+            stall_inject_en    = 1'b1;
+            csr_write(CSR_MODE, 8'h00);
+            csr_write(CSR_SRC,  8'h10);
+            csr_write(CSR_DST,  8'h70);
+            csr_write(CSR_LEN,  8'd3);
+            csr_write(CSR_COMMAND, 8'h01);
+            wait_for_completion(500, cyc_out, rd_val);
+            stall_inject_en = 1'b0;
+            stall_rem       = 0;
+            repeat (6) @(posedge clk); // Verify INV-07 zero late-commit window
+            csr_read(CSR_ERROR_CODE, err_val);
+            if (rd_val[2] !== 1'b1 || err_val[2:0] !== 3'd4)
+                $fatal(1, "[T14d FAIL] Expected MEM_TIMEOUT=4 on write stall 64, got STATUS=0x%02h ERR=%0d", rd_val, err_val[2:0]);
+            if (sb_read_commits !== 32'd1 || sb_write_commits !== 32'd0)
+                $fatal(1, "[T14d FAIL] Write stall 64 expected R=1 W=0, got R=%0d W=%0d", sb_read_commits, sb_write_commits);
+            verify_scoreboard_post(SB_PARTIAL_ABORT);
+            csr_write(CSR_STATUS, 8'h04);
+
+            // 14e: Clean recovery copy after MEM_TIMEOUT
+            run_valid_copy_case("T14_RECOVER", 1'b0, 8'h10, 8'h80, 8'd3, 4'd0, cyc_out);
+            $display("[PASS] T14 MEM_TIMEOUT exact boundary (RD/WR 63 OK vs 64 ERR=4) & recovery");
         end
 
-        // T15, T16, T17, T18: Mid-reset, Busy Lock, Back-to-Back, IRQ/W1C
-        if (test_id == 0 || test_id == 15 || test_id == 16 || test_id == 17 || test_id == 18) begin
+        // T15: Mid-Transaction Reset (Read-wait, Write-wait, Cycle Stealing Yield-bus)
+        if (test_id == 0 || test_id == 15) begin
+            run_mid_reset_case("T15_RST_RD_WAIT",  2'd0);
+            run_mid_reset_case("T15_RST_WR_WAIT",  2'd1);
+            run_mid_reset_case("T15_RST_CS_YIELD", 2'd2);
+            $display("[PASS] T15 Mid-transaction reset (Read-wait, Write-wait, CS Yield-bus) & recovery");
+        end
+
+        // T16, T17, T18: Busy Lock, Back-to-Back, IRQ/W1C
+        if (test_id == 0 || test_id == 16 || test_id == 17 || test_id == 18) begin
             csr_write(CSR_IRQ_EN, 8'h03);
             run_valid_copy_case("T17_BACK2BACK_A", 1'b0, 8'h08, 8'h88, 8'd6, 4'd2, cyc_out);
             run_valid_copy_case("T17_BACK2BACK_B", 1'b1, 8'h20, 8'hC0, 8'd7, 4'd1, cyc_out);
-            $display("[PASS] T15..T18 Sequential tasks & IRQ/W1C flow");
+            $display("[PASS] T16..T18 Sequential tasks & IRQ flow");
         end
 
         $display("=================================================================");
