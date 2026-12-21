@@ -184,12 +184,23 @@ module Ctrl_reg_file #(
                         end
                     end
 
-                    // STATUS W1C will be implemented in B6.
-
                     default: begin
                     end
 
                 endcase
+            end
+
+                        // STATUS W1C handling
+            if (cpu_wr && (ain == REG_STATUS)) begin
+
+                if (dbin_in[1]) begin
+                    done <= 1'b0;
+                end
+
+                if (dbin_in[2]) begin
+                    error      <= 1'b0;
+                    error_code <= 3'd0;
+                end
             end
 
             // Hardware completion and error events
