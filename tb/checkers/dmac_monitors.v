@@ -29,6 +29,8 @@ module dmac_monitors #(
     input  wire                  dma_ready,
 
     // Internal/Status Coordination Signals for Protocol Invariants
+    input  wire                  core_req_valid,
+    input  wire                  core_bus_granted,
     input  wire                  task_start_pulse,
     input  wire                  abort_pulse,      // bus_timeout_pulse | mem_timeout_pulse
     input  wire                  status_done,
@@ -108,6 +110,9 @@ module dmac_monitors #(
             end
             if (dma_req_active && !(dma_hlda && dma_bus_oe)) begin
                 flag_invariant(4'd1, "DMAC drove memory request without bus ownership (hlda && bus_oe)");
+            end
+            if (core_req_valid && !core_bus_granted) begin
+                flag_invariant(4'd1, "Core asserted req_valid=1 while bus_granted=0 (failed to yield bus)");
             end
 
             // -----------------------------------------------------------------
