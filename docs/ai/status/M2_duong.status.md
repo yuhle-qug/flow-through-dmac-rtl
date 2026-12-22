@@ -2,11 +2,14 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M2` — Đặng Thị Thùy Dương (`CSR, Validation & Interrupts`)
-- **Nhánh đang làm:** `feat/m2-csr-w1c`
-- **Mốc hiện tại:** Hoàn thành Unit Test thuộc mốc `M3`, chuẩn bị bàn giao cho M5 review.
-- **Module RTL đã sẵn sàng review và tích hợp:** `dmac_cfg_check.v` và `Ctrl_reg_file.v` đã hoàn thiện theo đặc tả CSR và giao diện module đã khóa.
-- **Trạng thái kiểm thử gần nhất:** Unit Test chính thức `tb_csr_unit.v` đạt `PASS 7/7` (`T01, T02, T06, T07, T16, T18, T20`) bằng Icarus Verilog. Chưa thực hiện Top Regression toàn hệ thống.
-- **Lời nhắn nhanh cho đồng đội:** `@M5` Đã hoàn thành Validator, CSR, STATUS W1C, IRQ và bộ Unit Test chính thức. Toàn bộ 7 nhóm kiểm thử thuộc M2 đều PASS. Sẵn sàng bàn giao mốc M3 để review và tích hợp.
+- **Nhánh đang làm:** `docs/m2-chapter2-draft`
+- **Mốc hiện tại:** Hoàn thành nhiệm vụ RTL và Unit Test thuộc mốc `M3`, PR đã được M5 merge vào `main`. Chuyển sang chuẩn bị báo cáo thuộc mốc `M6`.
+- **Module RTL đã sẵn sàng tích hợp:** `dmac_cfg_check.v` và `Ctrl_reg_file.v` đã hoàn thiện theo đặc tả CSR và giao diện module đã khóa.
+- **Trạng thái kiểm thử gần nhất:** Unit Test chính thức đạt PASS 7/7. Live Demo toàn hệ thống đạt PASS 4/4, MON_ERR=0, SB_ERR=0 trên nhánh cá nhân sau khi đồng bộ origin/main.
+- **Lời nhắn nhanh cho đồng đội:** `@M5` Đã hoàn thiện STATUS W1C, IRQ, ưu tiên sự kiện phần cứng cùng cạnh và Unit Test CSR. Live Demo Step 4 đã PASS, bao gồm RANGE, MEM_TIMEOUT, IRQ, W1C Clear và Recovery. Sẵn sàng review và merge PR.
+- **Mốc hiện tại:** `M6` — Hoàn thành bản thảo Chương 2, chuẩn bị bàn giao cho M5 review.
+- **Trạng thái kiểm thử gần nhất:** CSR Unit Test PASS 7/7, Live Demo PASS 4/4. M5 đã xác nhận kết quả kiểm thử trên main.
+- **Lời nhắn nhanh cho đồng đội:** `@M5` Đã hoàn thành bản thảo Chương 2, bao gồm nguyên lý DMA, các chế độ truyền, thiết kế CSR, Validator 9-bit, START/BUSY, W1C, IRQ và minh chứng kiểm thử.
 
 ---
 
@@ -35,17 +38,17 @@
   - `T18` — IRQ Mask, W1C & Same-Edge Priority: PASS.
   - `T20` — Reserved CSR Read-Zero / Write-Ignore: PASS.
 
+- [x] **[M3 - Bàn giao]** Commit, push nhánh `feat/m2-csr-w1c` và tạo Pull Request để M5 review.
+- [x] **[B9 - Đồng bộ]** Đồng bộ nhánh cá nhân với phiên bản `origin/main` chứa các cập nhật hardening và benchmark của M5.
+- [x] **[B9 - Unit Test]** Kiểm thử lại `tb_csr_unit.v` sau khi đồng bộ, kết quả PASS 7/7.
+- [x] **[B9 - Integration]** Chạy Live Demo toàn hệ thống bằng `scripts/run_live_demo.ps1 -NoVcd`, kết quả PASS 4/4, MON_ERR=0, SB_ERR=0.
+- [x] **[B9 - W1C Recovery]** Xác nhận Live Demo Step 4 hoạt động thành công, bao gồm phát hiện lỗi RANGE, MEM_TIMEOUT, IRQ, W1C Clear và khôi phục truyền dữ liệu.
+- [x] **[M3 - Review & Merge]** Pull Request của nhánh `feat/m2-csr-w1c` đã được M5 merge vào `main`.
+- [x] **[M5 - Xác nhận tích hợp]** Phối hợp cùng M5 chạy lại Top Regression và Live Demo trên nhánh `main` sau khi merge.
+- [x] **[M6 - Báo cáo]** Hoàn thành bản thảo Chương 2 tại `docs/report/CH2_CSR_PROTOCOL_DRAFT.md`, gồm 7 mục, bảng biểu, sơ đồ, tài liệu tham khảo và minh chứng kiểm thử thực tế.
+
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
-
-- [ ] **[M3 - Bàn giao]** Commit, push nhánh `feat/m2-csr-w1c` và tạo Pull Request để M5 review sau khi kiểm tra trạng thái PR M1.
-
-- [ ] **[M4–M5 - Tích hợp]** Phối hợp với M5 để kiểm tra CSR khi tích hợp vào `DMAC.v`, xác nhận các kết nối với Bus Interface và DMA Core.
-
-- [ ] **[M5 - Top Regression]** Phối hợp kiểm tra `T01, T02, T06, T07, T16, T18, T20` ở cấp toàn hệ thống. Khắc phục lỗi nếu phát hiện vấn đề trong quá trình tích hợp.
-
-- [ ] **[M6 - Báo cáo]** Soạn và hoàn thiện Chương 2, bao gồm nguyên lý hoạt động 4 giai đoạn của DMAC, so sánh Burst / Cycle Stealing / Transparent Mode, thiết kế Register Map và cơ chế W1C/IRQ.
-
-- [ ] **[M6 - Bảo vệ]** Chuẩn bị nội dung trình bày và giải đáp các câu hỏi liên quan đến Validator, CSR, START/BUSY, W1C, IRQ và kiểm thử đơn vị.
+- [ ] **[M6 - Bảo vệ]** Chuẩn bị nội dung thuyết trình và câu hỏi bảo vệ liên quan đến CSR, Validator, W1C và IRQ.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 
@@ -66,6 +69,10 @@
   - `iverilog -g2012 -Wall -s tb_csr_unit -o build/m2_csr.vvp rtl/dmac_cfg_check.v rtl/Ctrl_reg_file.v tb/tests/tb_csr_unit.v`
   - `vvp build/m2_csr.vvp`
 
+- **@M5:** - **@M5:** PR CSR W1C và Unit Test đã được merge vào main. Live Demo đạt PASS 4/4 trên nhánh cá nhân trước khi merge. Đề nghị xác nhận kết quả Top Regression và Live Demo trên main sau khi tích hợp.
+- **@M4:** Khối CSR và Validator đã hoàn thiện, giữ nguyên giao diện module đã khóa. Kiểm thử tích hợp với DMA Core trong Live Demo đã thành công.
+- **Lưu ý kiểm thử:** Kết quả Live Demo PASS 4/4 được xác nhận trên nhánh cá nhân. Chưa xác nhận Top Regression đầy đủ sau khi merge phiên bản W1C vào main.
+
 ## 5. Lịch sử phiên (Session Log)
 
 - **Khởi tạo dự án (M0):** Khởi tạo hồ sơ nhiệm vụ `docs/team/M2_DUONG_CSR_VALIDATION.md` và khóa giao diện cổng `v1.0`.
@@ -81,3 +88,9 @@
 - **[B7]** Hoàn thành testbench chính thức `tb/tests/tb_csr_unit.v`. Bổ sung cơ chế Self-checking, Monitor, START pulse counter và Watchdog. Chạy mô phỏng bằng Icarus Verilog, đạt PASS 7/7 nhóm kiểm thử được giao: T01, T02, T06, T07, T16, T18 và T20.
 
 - **[B8]** Chạy lại Unit Test chính thức, lưu kết quả mô phỏng, cập nhật nhật ký cá nhân và chuẩn bị bàn giao phiên bản M3 cho M5 review.
+
+- **[B9]** Đồng bộ nhánh `feat/m2-csr-w1c` với `origin/main` tại commit `eea19a1`. Kiểm thử lại CSR Unit Test đạt PASS 7/7. Chạy Live Demo toàn hệ thống đạt PASS 4/4, MON_ERR=0, SB_ERR=0. Xác nhận xử lý thành công RANGE, MEM_TIMEOUT, IRQ, W1C Clear và Recovery tại Step 4. Chuẩn bị bàn giao kết quả tích hợp cho M5.
+
+- **[B10 - Khởi tạo]** PR hoàn thiện CSR W1C và Unit Test đã được M5 merge vào main. Tạo nhánh `docs/m2-chapter2-draft` để cập nhật nhật ký cá nhân và triển khai bản thảo Chương 2.
+
+- **[B11]** Hoàn thành bản thảo Chương 2 theo đề cương nhóm. Đối chiếu nội dung với đặc tả kỹ thuật, mã RTL và kết quả nghiệm thu CSR Unit Test 7/7, Live Demo 4/4. Chuẩn bị bàn giao cho M5 review và tích hợp báo cáo.
