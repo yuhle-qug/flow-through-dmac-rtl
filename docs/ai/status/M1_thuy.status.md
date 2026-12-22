@@ -2,11 +2,11 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M1` — Nguyễn Thị Minh Thúy (`Bus/Memory Adapter & Benchmark`)
-- **Nhánh đang làm:** `docs/m1-report-polish` (hoàn thiện Ch.1 và Ch.6, tách từ `main@9ffa3fa`); PR #11 (Ch.1), PR #12 (biểu đồ) và PR #13 (Ch.6) đã merge vào `main`
+- **Nhánh đang làm:** `docs/m1-ch6-refresh` (cập nhật Ch.6 theo CSV `e20b65f`, tách từ `main@ed86c3b`); PR #11, #12, #13, #14 đã merge vào `main`
 - **Mốc hiện tại:** `M6` (hoàn thiện Chương 1, Chương 6; phần biểu đồ của `M5` đã xong)
 - **Module RTL đã sẵn sàng ghép:** `regn.v`, `counter_n.v`, `dmac_mem_adapter.v`, `sync_ram_wait.v` đã có trên `main` (PR #2)
 - **Trạng thái kiểm thử gần nhất:** `tb_mem_subsys_unit.v` PASS 3386 check (exit 0). `scripts/plot_benchmark.py` chạy OK trên `benchmark_results.csv` 75 dòng (đều pass=1), sinh đủ 3 PNG theo `02_BENCHMARK_SPEC.md` mục 4.
-- **Lời nhắn nhanh cho đồng đội:** `@M5` Ch.1, Ch.6 và 3 biểu đồ đã có trên `main`. Nhờ kiểm tra điểm đo Burst `w=3`: `cpu_req_latency_max=5` mâu thuẫn với `cpu_bus_stall_cycles=1028`, có thể ảnh hưởng số liệu Ch.6. Lưu ý: `cycles_per_word` trong CSV chưa tính `cfg_cycles`.
+- **Lời nhắn nhanh cho đồng đội:** `@M5` Cảm ơn Huy đã sửa phép đo (PR #15, #16). Ch.6 đã khớp CSV `e20b65f`: Burst `LEN=128, w=3, CONTINUOUS` có độ trễ CPU lớn nhất 1031, trung bình 346,7 chu kỳ. 3 biểu đồ không đổi vì các cột dùng để vẽ giữ nguyên. Slide phần M1 đã soạn xong ở máy Thúy, sẽ gửi riêng. Lưu ý: `cycles_per_word` trong CSV chưa tính `cfg_cycles`.
 
 ---
 
@@ -22,8 +22,9 @@
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
 - [ ] **[Báo cáo]** Bổ sung lần xuất bản/năm/số trang tài liệu tham khảo trong `CH1_INTRODUCTION_DRAFT.md`.
 - [x] **[M6]** Bản thảo Chương 6 `docs/report/CH6_PERFORMANCE_DRAFT.md` (chờ Thúy đọc duyệt). Chi phí cấu hình đưa vào Bảng 6.1 thay vì vẽ thêm đường.
-- [ ] **[M6]** Chạy lại `run_benchmark.ps1` trên commit cuối trước khi nộp (CSV hiện ghi `87393bc`).
-- [ ] **[M6]** Nhờ `@M5` kiểm tra điểm đo Burst `w=3`: `cpu_req_latency_max=5` mâu thuẫn với `cpu_bus_stall_cycles=1028`.
+- [ ] **[M6]** Chỉ chạy lại `run_benchmark.ps1` nếu RTL/testbench/script đổi sau `e20b65f` (CSV hiện ghi `e20b65f`).
+- [x] **[M6]** `@M5` đã sửa điểm đo Burst `w=3` (PR #15, #16); Bảng 6.2 và nhận xét Ch.6 đã cập nhật.
+- [ ] **[M6]** Gửi slide phần M1 cho `@M5` ghép vào bộ Beamer chung; tập trình bày.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 - **Gửi đi:** `@M4 (Đức Mạnh)` có thể code `datapath.v` song song ngay bây giờ bằng đúng prototype `regn` và `counter_n` trong `04_MODULE_INTERFACES.md`.
@@ -34,3 +35,4 @@
 - **Phiên 2 (2026-12-22):** Gộp `main@85358ea`. Phát hiện Ch.1 chưa lên `main` nên mở PR #11. Viết `plot_benchmark.py` và sinh 3 biểu đồ, mở PR #12.
 - **Phiên 2, tiếp (2026-12-22):** Soạn bản thảo Chương 6 trên nhánh `docs/m1-chapter6-draft` từ CSV 75 điểm. Burst khớp `2(1+w)·LEN+6`, hòa vốn với PIO tại `LEN>2,75` mọi `w`. Phát hiện số đo bất thường Burst `w=3` và `cfg_cycles=5` ghi cố định trong testbench.
 - **Phiên 3 (2026-12-22):** Đồng bộ `main@9ffa3fa` (PR #11, #12, #13 đã merge), tạo nhánh `docs/m1-report-polish` và cập nhật Snapshot. Không sửa RTL, không chạy lại mô phỏng.
+- **Phiên 4 (2026-12-22):** Chạy lại `tb_mem_subsys_unit.v` PASS 3386 check (exit 0). Soạn slide phần M1 (10 frame + 1 dự phòng, cục bộ). Đồng bộ `main@ed86c3b`, so sánh CSV cũ/mới: chỉ đổi cột độ trễ CPU và số lần đổi chủ bus; cập nhật Ch.6. Không tự chạy lại benchmark.
