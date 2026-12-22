@@ -2,11 +2,11 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M5` — Lê Quang Huy (`Top Integration, Verification Lead & Team Coordinator`)
-- **Nhánh đang làm:** `main@9ffa3fa`, đã đồng bộ với `origin/main`. GitHub ghi nhận PR #11, #12 và #13 của M1 đã merge.
+- **Nhánh đang làm:** `main@e20b65f`, đã đồng bộ với `origin/main` và có PR #14 cập nhật tiến độ M1, PR #15 sửa phép đo độ trễ CPU.
 - **Mốc hiện tại:** `M5 = DONE` theo `MILESTONE_BOARD.md`. `M6 = IN_PROGRESS` với bản thảo Chương 1, 4, 5, 6 trên `main`. Chờ bản thảo Chương 2 (M2) và Chương 3 (M3).
 - **Tài liệu sẵn có:** Slide Beamer 6 chương và Kết luận/Tham khảo có bản PDF 34 trang trong thư mục cục bộ `overleaf_report/`. `main` có 21 dòng regression, 75 dòng benchmark và 3 PNG benchmark.
-- **Trạng thái kiểm thử gần nhất:** Bản sửa testbench trên nền `9ffa3fa`: regression 21/21, benchmark 75/75, demo 4/4 và vẽ đủ 3 PNG, mã thoát `0`. Bốn bộ unit test đạt trên `main@9ffa3fa`.
-- **Lời nhắn nhanh cho đồng đội:** `@M1` Benchmark Burst `LEN=128, w=3, CONTINUOUS` đo lại được DMA 1032 chu kỳ, stall 1028, latency trung bình 346,6667 và cực đại 1031. Dùng CSV đo lại để rà Chương 6. `@M2` và `@M3` còn bản thảo Chương 2 và 3 trên `main`.
+- **Trạng thái kiểm thử gần nhất:** Trên `main@e20b65f`, regression 21/21, benchmark 75/75, demo 4/4 và vẽ đủ 3 PNG, mã thoát `0`. Bốn bộ unit test đạt trên `main@9ffa3fa`.
+- **Lời nhắn nhanh cho đồng đội:** `@M1` CSV mới ghi `e20b65f`. Đã đối chiếu đủ sáu dòng Bảng 6.2. Burst `LEN=128, w=3, CONTINUOUS` có latency trung bình 346,6667 và cực đại 1031 chu kỳ. `@M2` và `@M3` còn bản thảo Chương 2 và 3 trên `main`.
 
 ---
 
@@ -24,8 +24,8 @@
 - [x] **[Review & Verify PR #10 `M2`]** Pull `main@c8ae76b`, chạy `tb_csr_unit.v` (**PASS 7/7**, 0 warning `-Wall`) và `scripts/run_live_demo.ps1` (**PASS 4/4 bước**, `MON_ERR=0, SB_ERR=0`, exit `0`).
 - [x] **[M6 — Slide Beamer Overleaf]** Thêm `overleaf_report/` vào `.gitignore`; hoàn thiện đủ 6 chương + Kết luận/Tài liệu tham khảo (`ch1_intro.tex`..`ch7_conclusion.tex`) kèm biểu đồ vector `pgfplots` trích trực tiếp từ `benchmark_results.csv` và biên dịch sạch bằng `pdflatex`.
 - [x] **[M5 — Chốt mốc]** Đồng bộ `MILESTONE_BOARD.md` với PR #11, #12 và #13 đã merge và kết quả nghiệm thu `9ffa3fa`.
-- [ ] **[M6 — Số liệu CPU trong Chương 6]** Sau khi tích hợp bản sửa testbench, chạy lại benchmark để cập nhật CSV và rà lại các cột độ trễ CPU, số lần đổi chủ bus trong báo cáo và slide.
-- [ ] **[M6 — Finalize]** Tích hợp Chương 2 và 3, đối chiếu số liệu slide với kết quả nghiệm thu, điền tên GV hướng dẫn ở `main.tex`, đồng bộ bản cuối lên Overleaf, diễn tập demo và gắn tag `v1.0-final`.
+- [x] **[M6 — Số liệu CPU trong Chương 6]** Chạy lại benchmark sau PR #15, xuất CSV từ `e20b65f` và đối chiếu Bảng 6.2 cùng các slide benchmark trong bản rà soát.
+- [ ] **[M6 — Finalize]** Tích hợp nội dung Chương 6 đã rà soát cùng Chương 2 và 3, điền tên GV hướng dẫn ở `main.tex`, đồng bộ bản cuối lên Overleaf, diễn tập demo và gắn tag `v1.0-final`.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 - Toàn bộ hướng dẫn bàn giao chi tiết, thứ tự merge PR và mẫu tin nhắn gửi từng người nằm tại `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
@@ -39,3 +39,4 @@
 - **Phiên 6 (2026-12-22 — Đồng bộ PR của M1 và rà tiến độ):** Fast-forward `main` từ `85358ea` lên `9ffa3fa`. Xác nhận PR #11 (Chương 1), #12 (script và biểu đồ), #13 (Chương 6) đã merge. Chạy `iverilog -g2012 -Wall` và `vvp` cho bốn unit test trên bản sao `85358ea`. Regression 21/21, benchmark 75/75, demo 4/4 đều đạt. So sánh xác nhận RTL, testbench và script mô phỏng giống nhau giữa hai commit. Chạy script vẽ biểu đồ từ `9ffa3fa` trên CSV vừa sinh và nhận đủ 3 PNG. Log và kết quả lần chạy lưu trong `build/status-review-85358ea-c5fa83e6/`.
 - **Phiên 7 (2026-12-22 — Nghiệm thu và chốt M5):** Chạy lại 4 bộ unit test với `iverilog -g2012 -Wall` và `vvp`, regression, benchmark và demo trên bản sao `9ffa3fa`. Các lượt chạy đạt 4/4 bộ unit test, 21/21 dòng regression, 75/75 cấu hình benchmark, 4/4 bước demo và sinh đủ 3 biểu đồ, mã thoát `0`. Log và kết quả lưu trong `build/m5-close-9ffa3fa-2436227a/`. Cập nhật bảng tiến độ `M5 = DONE`, `M6 = IN_PROGRESS`.
 - **Phiên 8 (2026-12-22 — Đối chiếu độ trễ CPU cuối benchmark):** Tái lập Burst `LEN=128, w=3, CONTINUOUS` với max 5 chu kỳ và stall 1028. Trace xác nhận yêu cầu cuối còn treo, có 1027 chu kỳ stall. Sửa `DMAC_tb.v` đợi yêu cầu hoàn tất trước khi lấy chỉ số. Trace mới ghi max 1031 chu kỳ và bài kiểm tra bỏ đoạn chờ xác nhận guard phát hiện lỗi. Chạy lại 75/75 cấu hình, 21/21 lượt regression và demo 4/4. So với lần chạy gốc trên `9ffa3fa`, các cột độ trễ trung bình, độ trễ cực đại và số lần đổi chủ thay đổi lần lượt ở 41, 12 và 5 cấu hình. CSV đo lại, log, VCD và patch lưu trong `build/benchmark-cpu-drain-9ffa3fa-fbd3c7ef/` trên nền `9ffa3fa`.
+- **Phiên 9 (2026-12-22 — Cập nhật benchmark sau merge):** Pull `main` lên `e20b65f`, xác nhận PR #15 và #14 đã merge. Xuất lại `results/benchmark/benchmark_results.csv` từ `e20b65f` với 75/75 cấu hình. Regression 21/21, demo 4/4 và vẽ 3 PNG trên bản sao cùng commit, mã thoát `0`. Đối chiếu Bảng 6.2 và các slide benchmark. Bản rà soát Chương 6, bản Beamer và log nằm trong `build/m6-benchmark-e20b65f/` để tích hợp vào tài liệu chung.
