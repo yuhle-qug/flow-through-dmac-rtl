@@ -19,7 +19,7 @@
 | **M5** | Scoreboard 256B, 7 Protocol Monitors, Regression `T01..T20` + 20 seeds, CSV và biểu đồ benchmark | M5, M1 | `DONE` | Nghiệm thu `9ffa3fa`: 4/4 bộ unit test, 21/21 lượt regression và 4/4 bước demo PASS. Benchmark đạt 75/75 cấu hình. `scripts/plot_benchmark.py` sinh đủ 3 PNG từ CSV vừa chạy. |
 | **M6** | Tổng hợp Báo cáo 6 chương, Slide Beamer & Kịch bản Demo 4 tình huống | Cả nhóm | `IN_PROGRESS` | Chương 1, 4, 5, 6 đã có trên `main`. Chờ bản thảo Chương 2 (M2) và Chương 3 (M3). Bản Beamer cục bộ có đủ 6 chương và kết luận (34 trang). Cần xác nhận nội dung từng phần, hoàn thiện bản nộp và diễn tập demo. |
 
-> **Số liệu Chương 6 cần đồng bộ:** Bản sửa testbench đã chạy lại đủ 75 cấu hình và ghi nhận Burst `LEN=128, w=3, CONTINUOUS` có độ trễ CPU cực đại 1031 chu kỳ. CSV đã commit còn số liệu từ testbench cũ. Sau khi tích hợp bản sửa, cần xuất lại CSV và đối chiếu báo cáo, slide.
+> **Số liệu Chương 6 sau PR #15:** Đã xuất lại CSV từ `main@e20b65f`, đạt 75/75 cấu hình. Ở `LEN=128`, `w=3`, tải CPU liên tục, độ trễ CPU cực đại là 1031 chu kỳ với Burst và 15 chu kỳ với Cycle Stealing. Bản rà soát Chương 6 và slide đã đối chiếu với CSV mới, chờ nhóm tích hợp vào tài liệu chung.
 
 ---
 
