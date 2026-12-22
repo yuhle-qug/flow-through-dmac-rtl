@@ -525,6 +525,22 @@ module DMAC_tb;
         end
     endtask
 
+    task finish_cpu_traffic;
+        integer drain_cycles;
+        begin
+            // Stop issuing new reads, then sample latency after the last read commits.
+            cpu_traffic_en = 1'b0;
+            drain_cycles = 0;
+            while (cpu_req && drain_cycles < TIMEOUT_CYCLES) begin
+                @(posedge clk);
+                #1;
+                drain_cycles = drain_cycles + 1;
+            end
+            if (cpu_req !== 1'b0)
+                $fatal(1, "[CPU WATCHDOG] Outstanding read did not complete after DMA");
+        end
+    endtask
+
     // T15 Helper: Assert rst_n mid-transaction (0: Read-wait, 1: Write-wait, 2: Cycle Stealing Yield)
     task run_mid_reset_case(
         input [8*24-1:0] tag,
@@ -754,7 +770,10 @@ module DMAC_tb;
             cpu_traffic_en     = 1'b1;
 
             run_valid_copy_case("BENCH", bm_mode[0], 8'h00, 8'h80, bm_len[7:0], bm_wait[3:0], cyc_out);
-            cpu_traffic_en = 1'b0;
+            finish_cpu_traffic();
+            if (cpu_lat_sum < stat_bus_stall_cycles)
+                $fatal(1, "[BENCH FAIL] Completed CPU reads account for %0d cycles, below %0d bus-stall cycles",
+                       cpu_lat_sum, stat_bus_stall_cycles);
 
             $display("BM_CSV,mode=%0d,len=%0d,wait=%0d,cpu_gap=%0d,cfg_cyc=5,dma_cyc=%0d,writes=%0d,cpu_stall=%0d,cpu_max_lat=%0d,cpu_lat_sum=%0d,cpu_lat_cnt=%0d,handovers=%0d,pass=1",
                      bm_mode, bm_len, bm_wait, bm_cpu_gap, cyc_out, sb_write_commits,
@@ -803,7 +822,7 @@ module DMAC_tb;
             apply_reset(); init_ram_pattern(2'd0);
             bus_handover_count = 0; cpu_safe_base = 8'h60; cpu_req_gap = 4'd0; cpu_traffic_en = 1'b1;
             run_valid_copy_case("DEMO_S3_BURST", 1'b0, 8'h00, 8'h80, 8'd32, 4'd1, cyc_burst);
-            cpu_traffic_en    = 1'b0;
+            finish_cpu_traffic();
             burst_stall_save  = stat_bus_stall_cycles;
             burst_maxlat_save = stat_max_req_latency;
             burst_ho_save     = bus_handover_count;
@@ -811,7 +830,7 @@ module DMAC_tb;
             apply_reset(); init_ram_pattern(2'd0);
             bus_handover_count = 0; cpu_safe_base = 8'h60; cpu_req_gap = 4'd0; cpu_traffic_en = 1'b1;
             run_valid_copy_case("DEMO_S3_STEAL", 1'b1, 8'h00, 8'h80, 8'd32, 4'd1, cyc_steal);
-            cpu_traffic_en    = 1'b0;
+            finish_cpu_traffic();
             steal_stall_save  = stat_bus_stall_cycles;
             steal_maxlat_save = stat_max_req_latency;
             steal_ho_save     = bus_handover_count;

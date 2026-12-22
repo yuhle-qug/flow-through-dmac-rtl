@@ -2,11 +2,11 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M5` — Lê Quang Huy (`Top Integration, Verification Lead & Team Coordinator`)
-- **Nhánh đang làm:** `feat/m5-hardening-benchmark-handoff` (PR #8 đã merge vào `main` tại `87393bc`)
-- **Mốc hiện tại:** `M5 (Tích hợp M1..M5, hardening 3 điểm từ M4, xuất đủ CSV regression & benchmark, lập kế hoạch bàn giao M5 → M6)`
-- **Module/Tài liệu sẵn sàng ghép:** `tb/checkers/dmac_monitors.v`, `tb/tests/tb_m5_checkers_self_test.v`, `tb/DMAC_tb.v`, `results/regression/regression_summary.csv` (21 dòng), `results/benchmark/benchmark_results.csv` (75 dòng), `docs/ai/MILESTONE_BOARD.md`, `docs/report/CH5_VERIFICATION_DRAFT.md`, `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`
-- **Trạng thái kiểm thử gần nhất:** `PASS` — `run_regression.ps1` (`21/21 PASS`, `SB_ERR=0, MON_ERR=0`, self-test `9/9` lỗi tiêm vào, `-Wall` `0` warning, exit `0`) và `run_benchmark.ps1` (`75/75 PASS`, exit `0`). Riêng `run_live_demo.ps1` **PASS Step 1..3**, dừng ở Step 4 do `Ctrl_reg_file.v` (`M2`) chưa cài đặt `STATUS W1C`.
-- **Lời nhắn nhanh cho đồng đội:** `@M1` Đã có `results/benchmark/benchmark_results.csv` thật (75 điểm), nhờ bạn merge `docs/m1-chapter1-draft` vào `main` và viết/chạy `scripts/plot_benchmark.py`. `@M2` **Ưu tiên cao nhất:** bổ sung `STATUS W1C` (`0x7`) vào `rtl/Ctrl_reg_file.v` để qua Step 4 Demo & `T18`, kèm `tb_csr_unit.v`. `@M4` Đã thêm đủ 3 góp ý (core-level `INV-01`, `T14` 63/64, `T15` 3 pha reset). Chi tiết tại `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
+- **Nhánh đang làm:** `main@e20b65f`, đã đồng bộ với `origin/main` và có PR #14 cập nhật tiến độ M1, PR #15 sửa phép đo độ trễ CPU.
+- **Mốc hiện tại:** `M5 = DONE` theo `MILESTONE_BOARD.md`. `M6 = IN_PROGRESS` với bản thảo Chương 1, 4, 5, 6 trên `main`. Chờ bản thảo Chương 2 (M2) và Chương 3 (M3).
+- **Tài liệu sẵn có:** Slide Beamer 6 chương và Kết luận/Tham khảo có bản PDF 34 trang trong thư mục cục bộ `overleaf_report/`. `main` có 21 dòng regression, 75 dòng benchmark và 3 PNG benchmark.
+- **Trạng thái kiểm thử gần nhất:** Trên `main@e20b65f`, regression 21/21, benchmark 75/75, demo 4/4 và vẽ đủ 3 PNG, mã thoát `0`. Bốn bộ unit test đạt trên `main@9ffa3fa`.
+- **Lời nhắn nhanh cho đồng đội:** `@M1` CSV mới ghi `e20b65f`. Đã đối chiếu đủ sáu dòng Bảng 6.2. Burst `LEN=128, w=3, CONTINUOUS` có latency trung bình 346,6667 và cực đại 1031 chu kỳ. `@M2` và `@M3` còn bản thảo Chương 2 và 3 trên `main`.
 
 ---
 
@@ -21,15 +21,22 @@
 - [x] **[M5-7 — Xuất CSV thật & Cập nhật Báo cáo/Điều phối]** Sinh `results/regression/regression_summary.csv` (`21/21 PASS`) và `results/benchmark/benchmark_results.csv` (`75/75 PASS`), cập nhật `docs/ai/MILESTONE_BOARD.md`, điền số liệu thật vào `docs/report/CH5_VERIFICATION_DRAFT.md`, và soạn `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
 
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
-- [ ] **[PR M5]** Commit, push nhánh `feat/m5-hardening-benchmark-handoff` và merge vào `main`.
-- [ ] **[Review PR `M2`]** Ngay khi `@M2` mở PR bổ sung `STATUS W1C` + `tb_csr_unit.v`: review, merge vào `main`, sau đó chạy lại `run_regression.ps1` và `run_live_demo.ps1` để xác nhận **Demo 4/4 PASS**.
-- [ ] **[M6]** Phối hợp gom Ch.1 (`@M1`), Ch.2 (`@M2`), Ch.3 (`@M3`), Ch.4 (`@M4`), Ch.5 (`@M5`), Ch.6 (`@M1 + @M5`), tổng hợp báo cáo PDF/slide Beamer và gắn tag `v1.0-final`.
+- [x] **[Review & Verify PR #10 `M2`]** Pull `main@c8ae76b`, chạy `tb_csr_unit.v` (**PASS 7/7**, 0 warning `-Wall`) và `scripts/run_live_demo.ps1` (**PASS 4/4 bước**, `MON_ERR=0, SB_ERR=0`, exit `0`).
+- [x] **[M6 — Slide Beamer Overleaf]** Thêm `overleaf_report/` vào `.gitignore`; hoàn thiện đủ 6 chương + Kết luận/Tài liệu tham khảo (`ch1_intro.tex`..`ch7_conclusion.tex`) kèm biểu đồ vector `pgfplots` trích trực tiếp từ `benchmark_results.csv` và biên dịch sạch bằng `pdflatex`.
+- [x] **[M5 — Chốt mốc]** Đồng bộ `MILESTONE_BOARD.md` với PR #11, #12 và #13 đã merge và kết quả nghiệm thu `9ffa3fa`.
+- [x] **[M6 — Số liệu CPU trong Chương 6]** Chạy lại benchmark sau PR #15, xuất CSV từ `e20b65f` và đối chiếu Bảng 6.2 cùng các slide benchmark trong bản rà soát.
+- [ ] **[M6 — Finalize]** Tích hợp nội dung Chương 6 đã rà soát cùng Chương 2 và 3, điền tên GV hướng dẫn ở `main.tex`, đồng bộ bản cuối lên Overleaf, diễn tập demo và gắn tag `v1.0-final`.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
 - Toàn bộ hướng dẫn bàn giao chi tiết, thứ tự merge PR và mẫu tin nhắn gửi từng người nằm tại `docs/ai/TEAM_HANDOFF_M5_TO_M6.md`.
-- **Blocker duy nhất cho Demo 4/4:** `rtl/Ctrl_reg_file.v` (`@M2`) chưa cài đặt `STATUS W1C` (`// STATUS W1C will be implemented in B6.`).
+- **Phụ thuộc báo cáo:** `@M2` nhánh `docs/m2-chapter2-draft` đã có cập nhật tiến độ CSR và đang chuẩn bị nội dung Chương 2. `@M3` phụ trách Chương 3. PR #10 của M2 đã hoàn tất `STATUS W1C` và mở khóa bước 4 của demo.
 
 ## 5. Lịch sử phiên (Session Log)
 - **Khởi tạo dự án (M0):** `72e6440` — khóa đặc tả & giao thức đa AI.
 - **Phiên 2 & 3 (M5 Infrastructure):** `7c48daa`, `15cdf03` → đã merge vào `main` qua PR #8 (`87393bc`).
 - **Phiên 4 (2026-12-21 — Tích hợp M1..M5, Hardening & Bàn giao M5 → M6):** Pull `main` (`87393bc`), chạy baseline & 3 unit test M1/M3/M4 (tất cả PASS trừ Demo S4 W1C của M2); tạo nhánh `feat/m5-hardening-benchmark-handoff`, bổ sung 3 điểm hardening từ M4, chạy `run_regression.ps1` (`REG_EXIT=0`, 21/21 PASS, self-test 9/9) và `run_benchmark.ps1` (`BENCH_EXIT=0`, 75/75 PASS); cập nhật `MILESTONE_BOARD.md`, `CH5_VERIFICATION_DRAFT.md`, tạo `TEAM_HANDOFF_M5_TO_M6.md`.
+- **Phiên 5 (2026-12-21 — Pull `c8ae76b`, Demo 4/4 PASS & Slide Beamer Overleaf 6 chương):** Pull `origin/main` (`c8ae76b`, gồm PR #9 của M5 và PR #10 `STATUS W1C` + `tb_csr_unit.v` của M2). Xác minh `tb_csr_unit.v` PASS 7/7 (`-g2012 -Wall`, 0 cảnh báo) và `scripts/run_live_demo.ps1` PASS 4/4 bước (`MON_ERR=0, SB_ERR=0`, exit 0). Thêm `overleaf_report/` vào `.gitignore`, soạn đủ 6 chương + Kết luận/Tài liệu tham khảo trên template Beamer Overleaf (với 3 biểu đồ `pgfplots` trích số liệu thật từ `benchmark_results.csv`), biên dịch sạch PDF bằng `pdflatex`.
+- **Phiên 6 (2026-12-22 — Đồng bộ PR của M1 và rà tiến độ):** Fast-forward `main` từ `85358ea` lên `9ffa3fa`. Xác nhận PR #11 (Chương 1), #12 (script và biểu đồ), #13 (Chương 6) đã merge. Chạy `iverilog -g2012 -Wall` và `vvp` cho bốn unit test trên bản sao `85358ea`. Regression 21/21, benchmark 75/75, demo 4/4 đều đạt. So sánh xác nhận RTL, testbench và script mô phỏng giống nhau giữa hai commit. Chạy script vẽ biểu đồ từ `9ffa3fa` trên CSV vừa sinh và nhận đủ 3 PNG. Log và kết quả lần chạy lưu trong `build/status-review-85358ea-c5fa83e6/`.
+- **Phiên 7 (2026-12-22 — Nghiệm thu và chốt M5):** Chạy lại 4 bộ unit test với `iverilog -g2012 -Wall` và `vvp`, regression, benchmark và demo trên bản sao `9ffa3fa`. Các lượt chạy đạt 4/4 bộ unit test, 21/21 dòng regression, 75/75 cấu hình benchmark, 4/4 bước demo và sinh đủ 3 biểu đồ, mã thoát `0`. Log và kết quả lưu trong `build/m5-close-9ffa3fa-2436227a/`. Cập nhật bảng tiến độ `M5 = DONE`, `M6 = IN_PROGRESS`.
+- **Phiên 8 (2026-12-22 — Đối chiếu độ trễ CPU cuối benchmark):** Tái lập Burst `LEN=128, w=3, CONTINUOUS` với max 5 chu kỳ và stall 1028. Trace xác nhận yêu cầu cuối còn treo, có 1027 chu kỳ stall. Sửa `DMAC_tb.v` đợi yêu cầu hoàn tất trước khi lấy chỉ số. Trace mới ghi max 1031 chu kỳ và bài kiểm tra bỏ đoạn chờ xác nhận guard phát hiện lỗi. Chạy lại 75/75 cấu hình, 21/21 lượt regression và demo 4/4. So với lần chạy gốc trên `9ffa3fa`, các cột độ trễ trung bình, độ trễ cực đại và số lần đổi chủ thay đổi lần lượt ở 41, 12 và 5 cấu hình. CSV đo lại, log, VCD và patch lưu trong `build/benchmark-cpu-drain-9ffa3fa-fbd3c7ef/` trên nền `9ffa3fa`.
+- **Phiên 9 (2026-12-22 — Cập nhật benchmark sau merge):** Pull `main` lên `e20b65f`, xác nhận PR #15 và #14 đã merge. Xuất lại `results/benchmark/benchmark_results.csv` từ `e20b65f` với 75/75 cấu hình. Regression 21/21, demo 4/4 và vẽ 3 PNG trên bản sao cùng commit, mã thoát `0`. Đối chiếu Bảng 6.2 và các slide benchmark. Bản rà soát Chương 6, bản Beamer và log nằm trong `build/m6-benchmark-e20b65f/` để tích hợp vào tài liệu chung.
