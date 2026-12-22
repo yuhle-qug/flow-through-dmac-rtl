@@ -4,7 +4,7 @@
 - **Thành viên:** `M5` — Lê Quang Huy (`Top Integration, Verification Lead & Team Coordinator`)
 - **Nhánh đang làm:** `main@db67df2`, đã đồng bộ với `origin/main`. PR #17 cập nhật số liệu Chương 6, PR #18 và #19 bổ sung bản thảo Chương 3 và Chương 2.
 - **Mốc hiện tại:** `M5 = DONE` theo `MILESTONE_BOARD.md`. `M6 = IN_PROGRESS`. Bản thảo đủ sáu chương trên `origin/main`, chờ tích hợp báo cáo và slide cuối.
-- **Tài liệu sẵn có:** Slide Beamer Nhóm 10 gồm bảy mục và 38 trang trong `overleaf_report/`. Giữ mục lục hai cột của template và hiển thị lại khi chuyển mục. Bổ sung phần cài đặt và mô phỏng, tập trung trình diễn ba tình huống truyền dữ liệu.
+- **Tài liệu sẵn có:** Slide Beamer Nhóm 10 cục bộ gồm bảy mục và 40 trang trong `overleaf_report/`. Giữ mục lục hai cột và bổ sung các tín hiệu bus, phần tử RTL cơ sở cùng trạng thái khi nhường bus từ phần đóng góp của M1 và M3.
 - **Trạng thái kiểm thử gần nhất:** Trên `main@e20b65f`, regression 21/21, benchmark 75/75, demo 4/4 và vẽ đủ 3 PNG, mã thoát `0`. Bốn bộ unit test đạt trên `main@9ffa3fa`.
 - **Lời nhắn nhanh cho đồng đội:** `@M1` Đã đối chiếu đủ sáu dòng Bảng 6.2 của PR #17 với slide và CSV `e20b65f`. `@M2` và `@M3` đã có bản thảo Chương 2 và 3 trên `main`, có thể ghép vào báo cáo chung.
 
@@ -44,3 +44,4 @@
 - **Phiên 11 (2026-12-22 — Bổ sung nội dung slide):** Thêm tám trang giải thích và kết quả, đối chiếu bản thảo Chương 2–3 trên `origin/main` với log hồi quy và CSV benchmark từ `e20b65f`. Biên dịch Beamer 29 trang và chạy lại demo trên `ed86c3b`, đạt 4/4 bước.
 - **Phiên 12 (2026-12-22 — Đối chiếu Chương 6 sau PR #17):** Pull `main` lên `db67df2`. Đối chiếu tự động sáu cấu hình `LEN=128`, tải CPU liên tục giữa Bảng 6.2, slide và CSV 75 cấu hình đo trên `e20b65f`. Cả sáu dòng khớp ở thời gian DMA, độ trễ CPU trung bình và cực đại. Các file RTL, testbench, script và CSV không đổi sau lần cập nhật số liệu.
 - **Phiên 13 — Chỉnh slide thuyết trình:** Khôi phục bố cục mục lục và kiểm tra đủ bảy trang chuyển mục. Thêm lời giải thích cho sơ đồ kiến trúc, cài đặt lõi, kiểm thử và cách đọc số liệu. Lược phần trình bày về lỗi, giữ ba tình huống truyền dữ liệu trên slide demo. Biên dịch PDF 38 trang và chạy bộ demo kiểm chứng, đạt 4/4 bước.
+- **Phiên 14 — Đối chiếu đóng góp Chương 1 và 3 trên Overleaf:** Rà các commit `9561dae`, `c0497d8`, `fcba3af`, `76b8d5a`. Bổ sung hai slide về các nhóm tín hiệu bus và các khối RTL cơ sở, làm rõ tiến độ khi nhường bus. Biên dịch và rà PDF 40 trang với bảy mục lục chuyển mục. Chạy lại demo đạt 4/4 bước.
