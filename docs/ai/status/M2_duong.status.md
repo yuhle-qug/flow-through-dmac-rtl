@@ -7,6 +7,9 @@
 - **Module RTL đã sẵn sàng tích hợp:** `dmac_cfg_check.v` và `Ctrl_reg_file.v` đã hoàn thiện theo đặc tả CSR và giao diện module đã khóa.
 - **Trạng thái kiểm thử gần nhất:** Unit Test chính thức đạt PASS 7/7. Live Demo toàn hệ thống đạt PASS 4/4, MON_ERR=0, SB_ERR=0 trên nhánh cá nhân sau khi đồng bộ origin/main.
 - **Lời nhắn nhanh cho đồng đội:** `@M5` Đã hoàn thiện STATUS W1C, IRQ, ưu tiên sự kiện phần cứng cùng cạnh và Unit Test CSR. Live Demo Step 4 đã PASS, bao gồm RANGE, MEM_TIMEOUT, IRQ, W1C Clear và Recovery. Sẵn sàng review và merge PR.
+- **Mốc hiện tại:** `M6` — Hoàn thành bản thảo Chương 2, chuẩn bị bàn giao cho M5 review.
+- **Trạng thái kiểm thử gần nhất:** CSR Unit Test PASS 7/7, Live Demo PASS 4/4. M5 đã xác nhận kết quả kiểm thử trên main.
+- **Lời nhắn nhanh cho đồng đội:** `@M5` Đã hoàn thành bản thảo Chương 2, bao gồm nguyên lý DMA, các chế độ truyền, thiết kế CSR, Validator 9-bit, START/BUSY, W1C, IRQ và minh chứng kiểm thử.
 
 ---
 
@@ -41,10 +44,10 @@
 - [x] **[B9 - Integration]** Chạy Live Demo toàn hệ thống bằng `scripts/run_live_demo.ps1 -NoVcd`, kết quả PASS 4/4, MON_ERR=0, SB_ERR=0.
 - [x] **[B9 - W1C Recovery]** Xác nhận Live Demo Step 4 hoạt động thành công, bao gồm phát hiện lỗi RANGE, MEM_TIMEOUT, IRQ, W1C Clear và khôi phục truyền dữ liệu.
 - [x] **[M3 - Review & Merge]** Pull Request của nhánh `feat/m2-csr-w1c` đã được M5 merge vào `main`.
+- [x] **[M5 - Xác nhận tích hợp]** Phối hợp cùng M5 chạy lại Top Regression và Live Demo trên nhánh `main` sau khi merge.
+- [x] **[M6 - Báo cáo]** Hoàn thành bản thảo Chương 2 tại `docs/report/CH2_CSR_PROTOCOL_DRAFT.md`, gồm 7 mục, bảng biểu, sơ đồ, tài liệu tham khảo và minh chứng kiểm thử thực tế.
 
 ## 3. Việc cần làm tiếp theo (Next Actions cho phiên AI tới)
-- [ ] **[M5 - Xác nhận tích hợp]** Phối hợp cùng M5 chạy lại Top Regression và Live Demo trên nhánh `main` sau khi merge.
-- [ ] **[M6 - Báo cáo]** Soạn bản thảo Chương 2 tại `docs/report/CH2_CSR_PROTOCOL_DRAFT.md`, gồm nguyên lý hoạt động DMA, các chế độ truyền, Register Map, Validation, W1C và IRQ.
 - [ ] **[M6 - Bảo vệ]** Chuẩn bị nội dung thuyết trình và câu hỏi bảo vệ liên quan đến CSR, Validator, W1C và IRQ.
 
 ## 4. Phụ thuộc & Nhắn gửi liên thành viên (Handoffs / Blockers)
@@ -89,3 +92,5 @@
 - **[B9]** Đồng bộ nhánh `feat/m2-csr-w1c` với `origin/main` tại commit `eea19a1`. Kiểm thử lại CSR Unit Test đạt PASS 7/7. Chạy Live Demo toàn hệ thống đạt PASS 4/4, MON_ERR=0, SB_ERR=0. Xác nhận xử lý thành công RANGE, MEM_TIMEOUT, IRQ, W1C Clear và Recovery tại Step 4. Chuẩn bị bàn giao kết quả tích hợp cho M5.
 
 - **[B10 - Khởi tạo]** PR hoàn thiện CSR W1C và Unit Test đã được M5 merge vào main. Tạo nhánh `docs/m2-chapter2-draft` để cập nhật nhật ký cá nhân và triển khai bản thảo Chương 2.
+
+- **[B11]** Hoàn thành bản thảo Chương 2 theo đề cương nhóm. Đối chiếu nội dung với đặc tả kỹ thuật, mã RTL và kết quả nghiệm thu CSR Unit Test 7/7, Live Demo 4/4. Chuẩn bị bàn giao cho M5 review và tích hợp báo cáo.
