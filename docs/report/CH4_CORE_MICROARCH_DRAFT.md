@@ -331,7 +331,7 @@ Nhận xét:
 
 1. Thông lượng của lõi bị giới hạn bởi bộ nhớ, không phải bởi lõi: khi `w` tăng, `T_{Burst}` tăng đúng theo số chu kỳ chờ.
 2. Chi phí cố định của Cycle Stealing (`6(LEN − 1)`) chiếm tỉ trọng lớn khi RAM nhanh (gấp 3,9 lần Burst ở `w = 0`), nhưng bị pha loãng khi RAM chậm (1,4 lần ở `w = 7`). Đổi lại, CPU được dùng bus giữa mọi word; lợi ích này chỉ đo được khi có CPU tranh chấp, trình bày ở Chương 6.
-3. Khi chạy cấp hệ thống với trọng tài `bus_arbiter` của M3, Burst 128 byte (`w = 0`) đo được 262 chu kỳ (regression của M5, ca `T05`), chênh 1 chu kỳ so với Bảng 4.1. *(Cần thống nhất với M5 mốc bắt đầu/kết thúc đếm của testbench top trước khi chốt số liệu cho Chương 6.)*
+3. Khi chạy cấp hệ thống với trọng tài `bus_arbiter` của M3, testbench top báo 262 chu kỳ cho Burst 128 byte (`w = 0`, ca `T05`), nhiều hơn Bảng 4.1 đúng 1 chu kỳ. Phần dư này đến từ cách quan sát, không phải từ phần cứng: testbench đọc cờ `DONE` tại cạnh lên của clock, trong khi `DONE` cũng được cập nhật ở chính cạnh đó, nên phải đến cạnh kế tiếp testbench mới thấy `DONE = 1`. Khi đo trực tiếp trên hệ thống đầy đủ, từ cạnh nhận `START` đến cạnh bật `DONE`, kết quả là 261 chu kỳ, khớp Bảng 4.1. Vì vậy, để so với công thức trong chương này, cần trừ 1 khỏi số chu kỳ truyền DMA do testbench top báo.
 
 ---
 
@@ -346,4 +346,4 @@ Phần lõi Flow-Through được thiết kế theo ba nguyên tắc: (1) mọi 
 | **RQ03** (phần của lõi) Hủy an toàn, không ghi muộn | Reset bất đồng bộ; `bus_timeout_abort` ưu tiên cao nhất; `req_valid` hạ ngay sau timeout | `T14`, `T15` (reset khi đang chờ đọc, chờ ghi, đang nhường bus), ca `bus_timeout_abort` |
 | **RQ04** Chia sẻ bus, bảo toàn ngữ cảnh khi trả bus | `S_YIELD_BUS`; `load_init` chỉ có ở `S_IDLE` | Ca Cycle Stealing context trong `tb_core_wait.v`, `T19` ở top |
 
-Kết quả kiểm chứng phần lõi: unit test `tb_core_wait.v` đạt 30/30 ca, `iverilog -g2012 -Wall` không cảnh báo. Để xác nhận testbench có khả năng phát hiện lỗi thật, nhóm đã cố ý cài bốn lỗi vào `Controller.v` (ghi khi RAM chưa sẵn sàng, timeout sớm 1 chu kỳ, nạp lại ngữ cảnh khi nhận lại bus, không nhường bus); cả bốn đều bị unit test phát hiện. Chi tiết môi trường kiểm chứng và kết quả cấp hệ thống được trình bày ở Chương 5.
+Kết quả kiểm chứng phần lõi: unit test `tb_core_wait.v` đạt 32/32 ca, `iverilog -g2012 -Wall` không cảnh báo. Để xác nhận testbench có khả năng phát hiện lỗi thật, nhóm đã cố ý cài bốn lỗi vào `Controller.v` (ghi khi RAM chưa sẵn sàng, timeout sớm 1 chu kỳ, nạp lại ngữ cảnh khi nhận lại bus, không nhường bus); cả bốn đều bị unit test phát hiện. Chi tiết môi trường kiểm chứng và kết quả cấp hệ thống được trình bày ở Chương 5.
