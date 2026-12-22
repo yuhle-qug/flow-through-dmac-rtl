@@ -410,7 +410,8 @@ module tb_core_wait;
     endtask
 
     // T15: reset giua chung roi kiem tra huy sach
-    //   which = 0: Read-wait, 1: Write-wait, 2: Yield-bus
+    //   which = 0: Read-wait, 1: Write-wait, 2: Yield-bus (dang cho cap lai bus),
+    //           3: dung chu ky S_YIELD_BUS (chi keo dai 1 chu ky ngay sau commit)
     task reset_mid(input [8*48-1:0] name, input integer which);
         integer wr_before;
         begin
@@ -423,15 +424,18 @@ module tb_core_wait;
             case (which)
                 0: while (!(st == S_READ_REQ  && stall_left < 25) && k < 500) begin @(negedge clk); k = k + 1; end
                 1: while (!(st == S_WRITE_REQ && stall_left < 25) && k < 500) begin @(negedge clk); k = k + 1; end
-                default: begin
+                2: begin
                     while (n_wd < 1 && k < 500) begin @(negedge clk); k = k + 1; end
                     repeat (3) @(negedge clk);
                 end
+                default: while (st != S_YIELD_BUS && k < 500) begin @(negedge clk); k = k + 1; end
             endcase
             t_end = $time;
             check(k < 500, "Khong toi duoc diem reset mong muon");
             if (which == 2)
-                check(st == S_YIELD_BUS || st == S_WAIT_GRANT, "Khong o pha nhuong bus");
+                check(st == S_WAIT_GRANT, "Khong o pha cho cap lai bus");
+            else if (which == 3)
+                check(st == S_YIELD_BUS, "Khong o dung chu ky S_YIELD_BUS");
             else
                 check(req_valid && !resp_ready, "Khong o pha wait-state");
             wr_before = n_ram_wr;
@@ -446,7 +450,7 @@ module tb_core_wait;
             repeat (15) @(negedge clk);
             check(n_ram_wr == wr_before, "Co ghi RAM sau reset");
             check(st == S_IDLE && !req_valid, "Khong o S_IDLE sau reset");
-            check(which != 2 || n_ram_wr == 1, "Yield: word 0 phai da ghi xong truoc reset");
+            check(which < 2 || n_ram_wr == 1, "Yield: word 0 phai da ghi xong truoc reset");
             compare_mem;
             finish_test(name);
         end
@@ -513,6 +517,10 @@ module tb_core_wait;
         reset_mid("T15 rst_n trong Yield-bus",  2);
         init_mem(0);
         run_task("T15 Restart sau Yield-bus",      8'h20, 8'hA0, 8'd4,   1'b1, 4'd0, 0, 5, 1'b0, 0, 1'b0);
+        init_mem(0);
+        reset_mid("T15 rst_n dung chu ky S_YIELD_BUS", 3);
+        init_mem(0);
+        run_task("T15 Restart sau S_YIELD_BUS",    8'h20, 8'hA0, 8'd4,   1'b1, 4'd0, 0, 5, 1'b0, 0, 1'b0);
 
         // ---------------- Huy bang bus_timeout_abort ----------------
         grant_block = 1'b1;
