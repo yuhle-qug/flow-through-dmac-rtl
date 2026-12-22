@@ -2,11 +2,11 @@
 
 ## 1. Snapshot hiện tại *(AI khác đọc khối này)*
 - **Thành viên:** `M5` — Lê Quang Huy (`Top Integration, Verification Lead & Team Coordinator`)
-- **Nhánh đang làm:** `main@e20b65f`, đã đồng bộ với `origin/main` và có PR #14 cập nhật tiến độ M1, PR #15 sửa phép đo độ trễ CPU.
-- **Mốc hiện tại:** `M5 = DONE` theo `MILESTONE_BOARD.md`. `M6 = IN_PROGRESS` với bản thảo Chương 1, 4, 5, 6 trên `main`. Chờ bản thảo Chương 2 (M2) và Chương 3 (M3).
-- **Tài liệu sẵn có:** Slide Beamer 6 chương và Kết luận/Tham khảo có bản PDF 34 trang trong thư mục cục bộ `overleaf_report/`. `main` có 21 dòng regression, 75 dòng benchmark và 3 PNG benchmark.
+- **Nhánh đang làm:** `main@db67df2`, đã đồng bộ với `origin/main`. PR #17 cập nhật số liệu Chương 6, PR #18 và #19 bổ sung bản thảo Chương 3 và Chương 2.
+- **Mốc hiện tại:** `M5 = DONE` theo `MILESTONE_BOARD.md`. `M6 = IN_PROGRESS`. Bản thảo đủ sáu chương trên `origin/main`, chờ tích hợp báo cáo và slide cuối.
+- **Tài liệu sẵn có:** Slide Beamer Nhóm 10 gồm bảy mục và 38 trang trong `overleaf_report/`. Giữ mục lục hai cột của template và hiển thị lại khi chuyển mục. Bổ sung phần cài đặt và mô phỏng, tập trung trình diễn ba tình huống truyền dữ liệu.
 - **Trạng thái kiểm thử gần nhất:** Trên `main@e20b65f`, regression 21/21, benchmark 75/75, demo 4/4 và vẽ đủ 3 PNG, mã thoát `0`. Bốn bộ unit test đạt trên `main@9ffa3fa`.
-- **Lời nhắn nhanh cho đồng đội:** `@M1` CSV mới ghi `e20b65f`. Đã đối chiếu đủ sáu dòng Bảng 6.2. Burst `LEN=128, w=3, CONTINUOUS` có latency trung bình 346,6667 và cực đại 1031 chu kỳ. `@M2` và `@M3` còn bản thảo Chương 2 và 3 trên `main`.
+- **Lời nhắn nhanh cho đồng đội:** `@M1` Đã đối chiếu đủ sáu dòng Bảng 6.2 của PR #17 với slide và CSV `e20b65f`. `@M2` và `@M3` đã có bản thảo Chương 2 và 3 trên `main`, có thể ghép vào báo cáo chung.
 
 ---
 
@@ -40,3 +40,7 @@
 - **Phiên 7 (2026-12-22 — Nghiệm thu và chốt M5):** Chạy lại 4 bộ unit test với `iverilog -g2012 -Wall` và `vvp`, regression, benchmark và demo trên bản sao `9ffa3fa`. Các lượt chạy đạt 4/4 bộ unit test, 21/21 dòng regression, 75/75 cấu hình benchmark, 4/4 bước demo và sinh đủ 3 biểu đồ, mã thoát `0`. Log và kết quả lưu trong `build/m5-close-9ffa3fa-2436227a/`. Cập nhật bảng tiến độ `M5 = DONE`, `M6 = IN_PROGRESS`.
 - **Phiên 8 (2026-12-22 — Đối chiếu độ trễ CPU cuối benchmark):** Tái lập Burst `LEN=128, w=3, CONTINUOUS` với max 5 chu kỳ và stall 1028. Trace xác nhận yêu cầu cuối còn treo, có 1027 chu kỳ stall. Sửa `DMAC_tb.v` đợi yêu cầu hoàn tất trước khi lấy chỉ số. Trace mới ghi max 1031 chu kỳ và bài kiểm tra bỏ đoạn chờ xác nhận guard phát hiện lỗi. Chạy lại 75/75 cấu hình, 21/21 lượt regression và demo 4/4. So với lần chạy gốc trên `9ffa3fa`, các cột độ trễ trung bình, độ trễ cực đại và số lần đổi chủ thay đổi lần lượt ở 41, 12 và 5 cấu hình. CSV đo lại, log, VCD và patch lưu trong `build/benchmark-cpu-drain-9ffa3fa-fbd3c7ef/` trên nền `9ffa3fa`.
 - **Phiên 9 (2026-12-22 — Cập nhật benchmark sau merge):** Pull `main` lên `e20b65f`, xác nhận PR #15 và #14 đã merge. Xuất lại `results/benchmark/benchmark_results.csv` từ `e20b65f` với 75/75 cấu hình. Regression 21/21, demo 4/4 và vẽ 3 PNG trên bản sao cùng commit, mã thoát `0`. Đối chiếu Bảng 6.2 và các slide benchmark. Bản rà soát Chương 6, bản Beamer và log nằm trong `build/m6-benchmark-e20b65f/` để tích hợp vào tài liệu chung.
+- **Phiên 10 (2026-12-22 — Cập nhật slide Nhóm 10):** Sắp xếp lại Beamer theo bảy mục, chuyển phần thuyết minh sang tiếng Việt và bổ sung sơ đồ bắt tay bus, đường dữ liệu, dạng sóng RAM cùng ví dụ từ mô phỏng. Dùng CSV đo trên `e20b65f`, biên dịch PDF cục bộ và chạy lại demo trên `ed86c3b` đạt 4/4 bước.
+- **Phiên 11 (2026-12-22 — Bổ sung nội dung slide):** Thêm tám trang giải thích và kết quả, đối chiếu bản thảo Chương 2–3 trên `origin/main` với log hồi quy và CSV benchmark từ `e20b65f`. Biên dịch Beamer 29 trang và chạy lại demo trên `ed86c3b`, đạt 4/4 bước.
+- **Phiên 12 (2026-12-22 — Đối chiếu Chương 6 sau PR #17):** Pull `main` lên `db67df2`. Đối chiếu tự động sáu cấu hình `LEN=128`, tải CPU liên tục giữa Bảng 6.2, slide và CSV 75 cấu hình đo trên `e20b65f`. Cả sáu dòng khớp ở thời gian DMA, độ trễ CPU trung bình và cực đại. Các file RTL, testbench, script và CSV không đổi sau lần cập nhật số liệu.
+- **Phiên 13 — Chỉnh slide thuyết trình:** Khôi phục bố cục mục lục và kiểm tra đủ bảy trang chuyển mục. Thêm lời giải thích cho sơ đồ kiến trúc, cài đặt lõi, kiểm thử và cách đọc số liệu. Lược phần trình bày về lỗi, giữ ba tình huống truyền dữ liệu trên slide demo. Biên dịch PDF 38 trang và chạy bộ demo kiểm chứng, đạt 4/4 bước.
