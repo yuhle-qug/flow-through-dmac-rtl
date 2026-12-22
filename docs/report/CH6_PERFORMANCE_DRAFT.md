@@ -1,7 +1,7 @@
 # Chương 6. Thực nghiệm Đánh giá Hiệu năng & Thảo luận *(Bản thảo M1)*
 
 > **Phụ trách:** Minh Thúy (`M1`) — Nhóm 8
-> **Trạng thái tài liệu:** Bản thảo. Toàn bộ số liệu lấy từ `results/benchmark/benchmark_results.csv` (75 điểm đo, tất cả `pass = 1`), do `scripts/run_benchmark.ps1` sinh ra trên commit `87393bc` bằng Icarus Verilog. Biểu đồ do `scripts/plot_benchmark.py` sinh ra. Đây là số liệu **mô phỏng ở mức chu kỳ**, không phải đo trên phần cứng thật.
+> **Trạng thái tài liệu:** Bản thảo. Toàn bộ số liệu lấy từ `results/benchmark/benchmark_results.csv` (75 điểm đo, tất cả `pass = 1`), do `scripts/run_benchmark.ps1` sinh ra trên commit `e20b65f` bằng Icarus Verilog. Biểu đồ do `scripts/plot_benchmark.py` sinh ra. Đây là số liệu **mô phỏng ở mức chu kỳ**, không phải đo trên phần cứng thật.
 
 ---
 
@@ -104,22 +104,22 @@ Thành phần `w` triệt tiêu ở hai vế vì cả hai phương pháp đều 
 
 | `w` | Chế độ | Chu kỳ truyền | CPU bị chặn (tổng) | Độ trễ CPU TB | Độ trễ CPU lớn nhất | Số lần đổi chủ bus |
 |---:|---|---:|---:|---:|---:|---:|
-| 0 | Burst | 262 | 260 | 33,5 | **260** | 2 |
+| 0 | Burst | 262 | 260 | 29,9 | **260** | 2 |
 | 0 | Cycle Stealing | 1024 | 641 | 2,6 | **6** | 256 |
-| 1 | Burst | 518 | 516 | 131,0 | **517** | 2 |
+| 1 | Burst | 518 | 516 | 105,2 | **517** | 2 |
 | 1 | Cycle Stealing | 1407 | 897 | 5,5 | **9** | 256 |
-| 3 | Burst | 1032 | 1028 | 4,5 | *5 (xem lưu ý)* | 2 |
+| 3 | Burst | 1032 | 1028 | 346,7 | **1031** | 2 |
 | 3 | Cycle Stealing | 1921 | 1409 | 14,8 | **15** | 256 |
 
 ### Nhận xét
 
-**Burst giữ bus trọn khối.** Độ trễ lớn nhất của CPU gần bằng toàn bộ thời gian truyền (260/262 chu kỳ ở `w = 0`, 517/518 ở `w = 1`) và tăng tuyến tính theo `LEN` (Hình 6.2: 6 → 12 → 36 → 132 → 260 chu kỳ). Bus chỉ đổi chủ 2 lần: DMAC nhận bus và trả bus.
+**Burst giữ bus trọn khối.** Độ trễ lớn nhất của CPU gần bằng toàn bộ thời gian truyền (260/262 chu kỳ ở `w = 0`, 517/518 ở `w = 1`, 1031/1032 ở `w = 3`) và tăng tuyến tính theo `LEN` (Hình 6.2: 6 → 12 → 36 → 132 → 260 chu kỳ). Bus chỉ đổi chủ 2 lần: DMAC nhận bus và trả bus.
 
 **Cycle Stealing giới hạn độ trễ CPU.** Độ trễ lớn nhất chỉ 6, 9 và 15 chu kỳ ở `w = 0, 1, 3`, và **không phụ thuộc `LEN`**: CPU không bao giờ phải chờ quá một chu trình đọc–ghi của DMAC cộng chi phí đổi chủ bus. Đổi lại, bus đổi chủ 256 lần cho 128 byte (2 lần mỗi byte).
 
 **Cycle Stealing không làm giảm tổng thời gian CPU bị chặn.** Ở `w = 0`, tổng chu kỳ CPU bị chặn của Cycle Stealing là 641, **lớn hơn** của Burst (260). Cycle Stealing chỉ chia thời gian chặn thành nhiều đoạn ngắn thay vì một đoạn dài. Điều này quan trọng khi CPU cần đáp ứng nhanh (ví dụ phục vụ ngắt), nhưng không giúp CPU hoàn thành tổng khối lượng truy cập bộ nhớ sớm hơn.
 
-> **Lưu ý về điểm đo Burst ở `w = 3`:** CSV ghi độ trễ CPU lớn nhất chỉ 5 chu kỳ, trong khi tổng chu kỳ CPU bị chặn là 1028. Hai số này mâu thuẫn: nếu CPU bị chặn liên tục suốt tác vụ thì phải có một yêu cầu chờ khoảng 1000 chu kỳ. Khả năng cao là yêu cầu bị chặn chỉ hoàn tất sau khi cửa sổ đo đã đóng nên không được ghi nhận. Chương này **không dùng** hai cột độ trễ của các điểm Burst `w = 3`; cần `@M5` kiểm tra lại cách đo trong `tb/DMAC_tb.v` trước bản nộp cuối.
+> **Lưu ý về cách đo độ trễ CPU:** Yêu cầu CPU đang chờ khi DMAC kết thúc tác vụ vẫn được theo dõi đến lúc hoàn tất rồi mới tính độ trễ (sửa trong PR #15). Bản đo trước đó bỏ sót các yêu cầu này nên ghi sai độ trễ lớn nhất của Burst ở `w = 3` là 5 chu kỳ. Số chu kỳ truyền và tổng chu kỳ CPU bị chặn không thay đổi giữa hai bản đo.
 
 **Trả lời câu hỏi 2:** Burst cho thông lượng cao nhất (gấp khoảng 3,9 lần Cycle Stealing ở `w = 0`, `LEN = 128`) nhưng bắt CPU chờ đến hết khối. Cycle Stealing chậm hơn nhưng giới hạn thời gian CPU chờ ở mức vài chu kỳ, bất kể khối lớn đến đâu.
 
@@ -176,8 +176,7 @@ Lưu ý rằng ngay cả khi Cycle Stealing chậm hơn PIO về thời gian thu
 2. **Mô hình CPU đơn giản.** `cpu_bus_master` chỉ phát yêu cầu đọc theo nhịp cố định, không có cache, đường ống lệnh hay chương trình thực. Vì vậy chương này chỉ báo cáo chu kỳ CPU bị chặn và độ trễ yêu cầu, không suy ra phần trăm tăng tốc cho một phần mềm cụ thể.
 3. **Hai hằng số là giả định của testbench, không phải số đo:** chi phí lệnh vòng lặp PIO là 3 chu kỳ/byte (`PIO_LOOP_OVERHEAD` trong `tb/DMAC_tb.v`), và `cfg_cycles = 5` được testbench ghi cố định thay vì đếm. Nếu CPU thật tốn nhiều chu kỳ hơn cho vòng lặp, ưu thế của DMA sẽ lớn hơn; nếu ghi CSR tốn nhiều chu kỳ hơn, điểm hòa vốn sẽ dịch lên `LEN` lớn hơn.
 4. **Chưa đo hết các hạng mục trong đặc tả thực nghiệm** (`docs/verification/02_BENCHMARK_SPEC.md`): chưa có kịch bản độ trễ RAM ngẫu nhiên, chưa có đường cơ sở `REF_CPU`, và chưa có cột `bandwidth_mbps` trong CSV (bảng 6.3 tự quy đổi).
-5. **Phiên bản RTL.** CSV ghi commit `87393bc`; sau đó `main` đã có thêm các thay đổi gia cố (PR #9, #10). Cần chạy lại `run_benchmark.ps1` trên commit cuối cùng trước khi nộp để số liệu khớp với mã nguồn nộp kèm.
-6. **Điểm đo bất thường** ở Burst `w = 3` (mục 6.4) cần kiểm tra lại.
+5. **Phiên bản RTL.** CSV ghi commit `e20b65f`. Nếu RTL, testbench hoặc script benchmark thay đổi sau commit này, cần chạy lại `run_benchmark.ps1` để số liệu khớp với mã nguồn nộp kèm.
 
 ---
 
@@ -202,4 +201,4 @@ Script `run_benchmark.ps1` dừng với mã thoát khác `0` nếu bất kỳ đ
 - **Độ trễ RAM** làm giảm thông lượng mọi chế độ và thu hẹp ưu thế của DMA so với PIO.
 - Không có chế độ nào tốt nhất cho mọi trường hợp: chọn chế độ theo kích thước khối và yêu cầu về thời gian đáp ứng của CPU.
 
-> **Việc còn lại trước khi nộp:** chạy lại benchmark trên commit cuối; `@M5` kiểm tra điểm đo Burst `w = 3`; đánh số hình/bảng theo mẫu báo cáo chung của nhóm.
+> **Việc còn lại trước khi nộp:** chạy lại benchmark nếu mã nguồn thay đổi sau `e20b65f`; đánh số hình/bảng theo mẫu báo cáo chung của nhóm.
