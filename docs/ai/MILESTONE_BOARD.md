@@ -1,8 +1,9 @@
 # Bảng Điều khiển Tiến độ Cấp Nhóm (`MILESTONE_BOARD`)
 
 > **Quyền cập nhật:** Chỉ `M5 (Lê Quang Huy — Nhóm trưởng)` cập nhật file này khi gộp (merge) Pull Request vào nhánh `main` để tránh xung đột Git.  
-> **Mốc hiện tại:** `M0, M1, M2, M3, M4 = DONE` (**Live Demo 4/4 PASS, đủ 4/4 unit test M1..M4 PASS**); đang hoàn thiện `M5` (chờ M1 viết/chạy `scripts/plot_benchmark.py`) và `M6` (báo cáo & slide Overleaf).  
-> **Commit cơ sở trên `main`:** `c8ae76b` (đã hợp nhất đủ PR #9 hardening M5 & PR #10 `STATUS W1C` + `tb_csr_unit.v` của M2).
+> **Mốc hiện tại:** `M0..M5 = DONE`; `M6 = IN_PROGRESS` (tổng hợp báo cáo, chốt slide và diễn tập demo).
+>
+> **Commit nghiệm thu M5 trên `main`:** `9ffa3fa`, có bản thảo Chương 1, Chương 6 và script cùng 3 biểu đồ benchmark từ các PR #11, #12, #13.
 
 ---
 
@@ -15,14 +16,16 @@
 | **M2** | Giao thức bắt tay chịu độ trễ bộ nhớ (`Wait-State`) & `MEM_TIMEOUT` | M1, M4 | `DONE` | `tb_core_wait` PASS 30/30; top regression `T09, T10, T11, T14 (63/64 RD & WR), T15 (3 pha)` PASS |
 | **M3** | Hoàn thiện thanh ghi `CSR (0x0..0x9)`, kiểm tra biên 9-bit, `W1C` & `IRQ` | M2 | `DONE` | PR #10 (`c8ae76b`): `STATUS W1C` & `tb_csr_unit.v` **PASS 7/7** (`-g2012 -Wall`, 0 warning); `run_live_demo.ps1` **PASS 4/4 bước** |
 | **M4** | Giao thức `HRQ`/`HLDA` cho Burst & Cycle Stealing, `BUS_TIMEOUT`, Arbiter & CPU model | M3, M5 | `DONE` | `tb_bus_arb_unit` PASS `T12, T13, T19`; core-level `INV-01` assertion đã thêm vào `dmac_monitors.v` |
-| **M5** | Scoreboard 256B, 7 Protocol Monitors, Regression `T01..T20` + 20 seeds & Benchmark CSV | M5, M1 | `IN_PROGRESS` | Trên `main@c8ae76b`: `run_regression.ps1` (`21/21` dòng CSV) PASS, `run_live_demo.ps1` **4/4 PASS**, `run_benchmark.ps1` (`75/75` dòng CSV) PASS; **chờ M1 viết/chạy `scripts/plot_benchmark.py`** |
-| **M6** | Tổng hợp Báo cáo 6 chương, Slide Beamer & Kịch bản Demo 4 tình huống | Cả nhóm | `IN_PROGRESS` | Đã hoàn thiện slide Beamer 6 chương + Kết luận trên Overleaf (`main.pdf` 34 trang); Ch.4 & Ch.5 trên `main`; Ch.1 ở `docs/m1-chapter1-draft` (chưa merge `main`); chờ Ch.2, Ch.3, Ch.6 |
+| **M5** | Scoreboard 256B, 7 Protocol Monitors, Regression `T01..T20` + 20 seeds, CSV và biểu đồ benchmark | M5, M1 | `DONE` | Nghiệm thu `9ffa3fa`: 4/4 bộ unit test, 21/21 lượt regression và 4/4 bước demo PASS. Benchmark đạt 75/75 cấu hình. `scripts/plot_benchmark.py` sinh đủ 3 PNG từ CSV vừa chạy. |
+| **M6** | Tổng hợp Báo cáo 6 chương, Slide Beamer & Kịch bản Demo 4 tình huống | Cả nhóm | `IN_PROGRESS` | Chương 1, 4, 5, 6 đã có trên `main`. Chờ bản thảo Chương 2 (M2) và Chương 3 (M3). Bản Beamer cục bộ có đủ 6 chương và kết luận (34 trang). Cần xác nhận nội dung từng phần, hoàn thiện bản nộp và diễn tập demo. |
+
+> **Số liệu Chương 6 cần đồng bộ:** Bản sửa testbench đã chạy lại đủ 75 cấu hình và ghi nhận Burst `LEN=128, w=3, CONTINUOUS` có độ trễ CPU cực đại 1031 chu kỳ. CSV đã commit còn số liệu từ testbench cũ. Sau khi tích hợp bản sửa, cần xuất lại CSV và đối chiếu báo cáo, slide.
 
 ---
 
 ## 2. Bảng Trạng thái Tích hợp Ma trận Kiểm thử `T01..T20`
 
-> Ghi nhận trên bản chạy thực tế với `Icarus Verilog 12.0 -g2012 -Wall` (`0` warning), commit `main@c8ae76b` (kết quả `run_regression.ps1` `21/21 PASS`, `tb_csr_unit.v` `7/7 PASS`, `run_live_demo.ps1` `4/4 PASS`).
+> Chạy nghiệm thu ngày 2026-12-22 trên bản sao `main@9ffa3fa` với `Icarus Verilog 12.0 -g2012 -Wall` (0 cảnh báo cho bốn bộ unit test và regression). `run_regression.ps1`, `run_benchmark.ps1`, `run_live_demo.ps1 -NoVcd` và script vẽ biểu đồ đều thoát mã `0`. CSV đã commit ghi commit của lần chạy tạo ra từng file.
 
 | Test ID | Tên ngắn | Chủ Unit Test | Unit Test | Top Regression | Ghi chú / Trạng thái |
 |---|---|---|---|---|---|
