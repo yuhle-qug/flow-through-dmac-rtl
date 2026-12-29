@@ -1,7 +1,7 @@
 # ADR-0001: Các Quyết định Kiến trúc Cốt lõi của Hệ thống DMAC
 
 - **Trạng thái:** Đã chấp thuận (Accepted)
-- **Tác giả:** Nhóm 8
+- **Tác giả:** Nhóm 10
 - **Phạm vi ảnh hưởng:** Toàn bộ các khối `rtl/` và `tb/`
 
 ## 1. Ngữ cảnh

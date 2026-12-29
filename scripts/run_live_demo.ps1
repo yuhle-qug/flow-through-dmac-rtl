@@ -35,7 +35,7 @@ foreach ($rel in $requiredFiles) {
 }
 
 Write-Host "================================================================="
-Write-Host "NHOM 8 - DMAC 4-STEP DEFENSE LIVE DEMO LAUNCHER"
+Write-Host "NHOM 10 - DMAC 4-STEP DEFENSE LIVE DEMO LAUNCHER"
 Write-Host "================================================================="
 
 if ($missing.Count -gt 0) {

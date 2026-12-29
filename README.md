@@ -1,6 +1,6 @@
 # Thiết kế và Mô phỏng Bộ điều khiển Truy cập Bộ nhớ Trực tiếp (DMAC)
 
-> **Môn học:** Kiến trúc Máy tính — **Nhóm 8**  
+> **Môn học:** Kiến trúc Máy tính — **Nhóm 10**
 > **Kiến trúc mục tiêu:** Single-Channel Memory-to-Memory Flow-Through DMAC (8-bit Data / 8-bit Address), hỗ trợ bộ nhớ có độ trễ (Wait-State), thanh ghi CSR/W1C/IRQ, phát hiện lỗi biên/timeout và hai chế độ phân xử Bus (**Burst Mode** & **Cycle Stealing Mode**).
 
 ---
@@ -25,8 +25,6 @@ Dự án xây dựng hoàn chỉnh từ đầu một bộ điều khiển **DMAC
 ```text
 DMAC_Project/
 ├── README.md                          # Tổng quan dự án, cài đặt công cụ và hướng dẫn nhanh
-├── AGENTS.md                          # Điểm neo điều phối cho AI Agents (Codex, Antigravity, Cursor)
-├── CLAUDE.md                          # Điểm neo điều phối cho Claude Code
 ├── GLOSSARY.md                        # Từ điển thuật ngữ và quy ước tín hiệu toàn dự án
 ├── .gitignore                         # Quy tắc loại trừ file build tạm thời
 │
@@ -58,40 +56,35 @@ DMAC_Project/
 │   ├── regression/                    # Log, manifest kết quả kiểm chứng T01..T20 + random seeds
 │   └── benchmark/                     # Dữ liệu CSV và biểu đồ so sánh PIO vs Burst vs Cycle Stealing
 │
-└── docs/                              # Hệ thống tài liệu kỹ thuật, phân công và điều phối AI
-    ├── 00_PROJECT_OVERVIEW.md         # Mục tiêu kiến trúc, phạm vi thiết kế và lộ trình M0..M6
+└── docs/                              # Tài liệu kỹ thuật và kiểm chứng
+    ├── 00_PROJECT_OVERVIEW.md         # Mục tiêu, kiến trúc và phạm vi thiết kế
     ├── spec/                          # Đặc tả kỹ thuật khóa cứng (Single Source of Truth)
     ├── verification/                  # Ma trận kiểm thử T01..T20 và thiết kế thực nghiệm
-    ├── team/                          # Hồ sơ phân công chi tiết cho từng thành viên M1..M5
-    ├── ai/                            # Giao thức giao tiếp đa AI qua GitHub & nhật ký tiến độ
-    ├── report/                        # Đề cương báo cáo 6 chương & bảng truy vết yêu cầu
-    ├── adr/                           # Hồ sơ quyết định kiến trúc (Architecture Decision Records)
-    └── agents/                        # Cấu hình công cụ agent skills nội bộ
+    └── adr/                           # Hồ sơ quyết định kiến trúc (Architecture Decision Records)
 ```
 
 ---
 
-## 3. Đội ngũ Thực hiện (Nhóm 8)
+## 3. Đội ngũ Thực hiện (Nhóm 10)
 
 Mỗi thành viên chịu trách nhiệm xuyên suốt từ thiết kế module Verilog, kiểm thử đơn vị đến biên soạn chương báo cáo tương ứng:
 
-| Mã | Thành viên | Vai trò | Module Verilog phụ trách chính | Chương Báo cáo | Hồ sơ chi tiết |
-|---|---|---|---|---|---|
-| **M1** | Nguyễn Thị Minh Thúy | Bus/Memory Sub-system & Benchmark | `rtl/regn.v`, `rtl/counter_n.v`, `rtl/dmac_mem_adapter.v`, `tb/models/sync_ram_wait.v` | Chương 1 & Chương 6 | [M1_THUY_BUS_ADAPTER_BENCH.md](./docs/team/M1_THUY_BUS_ADAPTER_BENCH.md) |
-| **M2** | Đặng Thị Thùy Dương | CSR, Validation & Interrupts | `rtl/dmac_cfg_check.v`, `rtl/Ctrl_reg_file.v`, `tb/tests/tb_csr_unit.v` | Chương 2 | [M2_DUONG_CSR_VALIDATION.md](./docs/team/M2_DUONG_CSR_VALIDATION.md) |
-| **M3** | Nguyễn Đăng Hiếu | Bus Ownership & System Arbiter | `rtl/dma_bus_interface.v`, `tb/models/bus_arbiter.v`, `tb/models/cpu_bus_master.v` | Chương 3 | [M3_HIEU_BUS_INTERFACE_ARB.md](./docs/team/M3_HIEU_BUS_INTERFACE_ARB.md) |
-| **M4** | Lê Tất Đức Mạnh | Flow-Through Core & Wait-State FSM | `rtl/datapath.v`, `rtl/Controller.v`, `rtl/core.v`, `tb/tests/tb_core_wait.v` | Chương 4 | [M4_MANH_CORE_DATAPATH_FSM.md](./docs/team/M4_MANH_CORE_DATAPATH_FSM.md) |
-| **M5** | Lê Quang Huy *(Nhóm trưởng)* | Top Integration & Verification Lead | `rtl/DMAC.v`, `tb/checkers/*`, `tb/DMAC_tb.v`, `scripts/*` | Chương 5, Kết luận & Tổng hợp | [M5_HUY_TOP_VERIF_LEAD.md](./docs/team/M5_HUY_TOP_VERIF_LEAD.md) |
+| Mã | Thành viên | Vai trò | Module Verilog phụ trách chính | Chương báo cáo |
+|---|---|---|---|---|
+| **M1** | Phạm Thị Minh Thúy | Bus/Memory Sub-system & Benchmark | `rtl/regn.v`, `rtl/counter_n.v`, `rtl/dmac_mem_adapter.v`, `tb/models/sync_ram_wait.v` | Chương 1 & Chương 6 |
+| **M2** | Đặng Thị Thùy Dương | CSR, Validation & Interrupts | `rtl/dmac_cfg_check.v`, `rtl/Ctrl_reg_file.v`, `tb/tests/tb_csr_unit.v` | Chương 2 |
+| **M3** | Nguyễn Đăng Hiếu | Bus Ownership & System Arbiter | `rtl/dma_bus_interface.v`, `tb/models/bus_arbiter.v`, `tb/models/cpu_bus_master.v` | Chương 3 |
+| **M4** | Lê Tất Đức Mạnh | Flow-Through Core & Wait-State FSM | `rtl/datapath.v`, `rtl/Controller.v`, `rtl/core.v`, `tb/tests/tb_core_wait.v` | Chương 4 |
+| **M5** | Lê Quang Huy *(Nhóm trưởng)* | Top Integration & Verification Lead | `rtl/DMAC.v`, `tb/checkers/*`, `tb/DMAC_tb.v`, `scripts/*` | Chương 5, Kết luận & Tổng hợp |
 
 ---
 
 ## 4. Yêu cầu Công cụ, Clone Repo & Lệnh Chạy Chuẩn
 
-### Clone dự án & tạo nhánh cho thành viên Nhóm 8
+### Tải mã nguồn
 ```powershell
 git clone https://github.com/yuhle-qug/flow-through-dmac-rtl.git
 cd flow-through-dmac-rtl
-git checkout -b feat/m<x>-<ten-module>
 ```
 
 ### Công cụ cần cài đặt
@@ -99,7 +92,7 @@ git checkout -b feat/m<x>-<ten-module>
 - **Xem dạng sóng:** GTKWave (đọc file `.vcd`).
 - **Xử lý số liệu & Biểu đồ:** PowerShell 7+ và Python 3 (`matplotlib`, `pandas` hoặc thư viện chuẩn `csv`).
 
-Khi các script kiểm thử tại `scripts/` được hoàn tất ở mốc `M1..M5`, toàn bộ hệ thống chạy tự động qua một lệnh duy nhất từ thư mục gốc dự án:
+Chạy các lệnh sau từ thư mục gốc của dự án:
 
 ```powershell
 # Chạy toàn bộ ma trận kiểm chứng T01..T20 và random seeds
@@ -111,8 +104,11 @@ pwsh ./scripts/run_benchmark.ps1
 
 ---
 
-## 5. Dành cho Thành viên Sử dụng AI Hỗ trợ Lập trình
+## 5. Kết quả và cách đối chiếu
 
-Dự án tích hợp sẵn giao thức đồng bộ trạng thái giữa nhiều AI làm việc trên các nhánh GitHub khác nhau mà không gây xung đột merge (Merge Conflict):
-- Đọc ngay **[AGENTS.md](./AGENTS.md)** và **[docs/ai/AI_WORKFLOW_PROTOCOL.md](./docs/ai/AI_WORKFLOW_PROTOCOL.md)** trước khi bắt đầu phiên code.
-- Mở [AI_WORKFLOW_PROTOCOL.md](./docs/ai/AI_WORKFLOW_PROTOCOL.md) để lấy câu Prompt khởi động dành riêng cho từng thành viên `M1..M5`.
+- [Hồi quy](results/regression/regression_summary.csv): 21/21 lượt đạt trên `c7e6345`, gồm một lượt T01–T20 và 20 lượt ngẫu nhiên.
+- [Benchmark gốc](results/benchmark/benchmark_results.csv): 75 cấu hình trên `e20b65f`, dùng cho các đồ thị trong báo cáo.
+- [Benchmark chạy lại](results/benchmark/benchmark_replay_c7e6345.csv): 75 cấu hình trên `c7e6345`, khớp các chỉ số của CSV gốc.
+- [Đo bổ sung](results/benchmark/benchmark_len_2_3.csv): 12 điểm cho khối 2 và 3 byte trên `c7e6345`.
+
+Các lệnh chạy mô phỏng có thể ghi đè CSV hồi quy và benchmark gốc trong thư mục làm việc. Dùng một bản sao riêng nếu cần giữ nguyên các tệp đã công bố.

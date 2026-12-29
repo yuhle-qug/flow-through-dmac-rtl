@@ -798,7 +798,7 @@ module DMAC_tb;
         // 4-Step Defense Live Demo Mode (+TEST_ID=300)
         if (test_id == 300) begin
             $display("=================================================================");
-            $display("NHOM 8 - FLOW-THROUGH DMAC 4-STEP LIVE DEFENSE DEMO");
+            $display("NHOM 10 - FLOW-THROUGH DMAC 4-STEP LIVE DEFENSE DEMO");
             $display("=================================================================");
 
             // Step 1: 5-word transfer (0x10 -> 0x30) with RAM hex dump
