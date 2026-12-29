@@ -2,7 +2,7 @@
 
 > **TRẠNG THÁI: KHÓA CỨNG (LOCKED CHO M0..M6).**  
 > Mọi thành viên (`M1..M5`) và các AI hỗ trợ bắt buộc khai báo đúng tên module, tên tham số (`parameter`), tên cổng, chiều tín hiệu và độ rộng bit dưới đây.  
-> Nếu cần đề xuất thay đổi bất kỳ dây tín hiệu nào, không được tự ý sửa âm thầm mà phải tạo yêu cầu trong `docs/ai/INTERFACE_REQUESTS.md`.
+> Mọi thay đổi trên giao diện tín hiệu cần được đối chiếu với đặc tả này và các mô-đun kết nối.
 
 ---
 

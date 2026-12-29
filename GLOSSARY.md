@@ -1,6 +1,6 @@
 # Từ điển Thuật ngữ & Quy ước Tín hiệu (GLOSSARY)
 
-Tài liệu này định nghĩa thống nhất các thuật ngữ kỹ thuật dùng chung trong mã nguồn Verilog, comment, testbench và báo cáo 6 chương của Nhóm 8. Mọi thành viên và AI sử dụng đúng các thuật ngữ dưới đây, tránh tự đặt từ đồng nghĩa gây nhầm lẫn.
+Tài liệu này định nghĩa thống nhất các thuật ngữ kỹ thuật dùng chung trong mã nguồn Verilog, comment, testbench và báo cáo 6 chương của Nhóm 10. Tài liệu này là bảng tra thuật ngữ và quy ước tín hiệu của dự án.
 
 ## 1. Thuật ngữ Kiến trúc & Dữ liệu
 
